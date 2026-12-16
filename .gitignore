@@ -6,4 +6,6 @@ dist/
 data/
 artifacts/
 .vercel/
+.wrangler/
+.dev.vars*
 *.log

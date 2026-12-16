@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { linesSchema } from '../shared/schema.ts';
 import { calculate, type Report } from '../shared/engine.ts';
 import { extract } from './intake.ts';
-import { reserve, type Database } from './db.ts';
+import { reserve, type Database } from './storage.ts';
 import { socialCard } from './social.ts';
 
 const uuid = z.string().uuid();
@@ -15,7 +15,7 @@ export async function findReport(db:Database,id:unknown) {
   if (!uuid.safeParse(id).success) return undefined;
   return (await db.query<{snapshot:Report}>('SELECT snapshot FROM reports WHERE id=$1',[id])).rows[0]?.snapshot;
 }
-export function api(db:Database, origin:string) {
+export function api(db:Database, origin:string | ((req:express.Request)=>string)) {
   const router = express.Router();
   router.use(express.json({limit:'20kb'}));
   const limit = (kind:string,max:number):express.RequestHandler => async(req,res,next)=>{
@@ -37,7 +37,7 @@ export function api(db:Database, origin:string) {
     const {lines,committed}=z.object({lines:linesSchema,committed:z.boolean().default(false)}).strict().parse(req.body);
     const snapshot=calculate(lines,committed);
     const id=randomUUID();
-    await db.query('INSERT INTO reports(id,snapshot) VALUES($1,$2::jsonb)',[id,JSON.stringify(snapshot)]);
+    await db.query('INSERT INTO reports(id,snapshot) VALUES($1,$2)',[id,JSON.stringify(snapshot)]);
     res.status(201).json({id,report:snapshot});
   });
   router.get('/reports/:id',async(req,res)=>{
@@ -64,7 +64,7 @@ export function api(db:Database, origin:string) {
     if (!await reserve(db,'recipient-'+recipient,Math.floor(Date.now()/86400000),3)) {res.status(429).json({error:'Saved. The daily email limit for this address has been reached.'});return;}
     try {
       const email=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+process.env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':'report-'+lead.id},
-        body:JSON.stringify({from:process.env.EMAIL_FROM,to:[l.email],subject:'Your TokenFold cost report',text:'Here is your TokenFold report, with your workload estimates and model comparison.\n\n'+origin+'/r/'+l.reportId}),signal:AbortSignal.timeout(10000)});
+        body:JSON.stringify({from:process.env.EMAIL_FROM,to:[l.email],subject:'Your TokenFold cost report',text:'Here is your TokenFold report, with your workload estimates and model comparison.\n\n'+(typeof origin==='string'?origin:origin(req))+'/r/'+l.reportId}),signal:AbortSignal.timeout(10000)});
       if (!email.ok) throw new Error('Email rejected');
       await db.query('UPDATE leads SET emailed=true WHERE id=$1',[lead.id]);
       res.json({delivered:true});
