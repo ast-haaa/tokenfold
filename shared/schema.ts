@@ -13,5 +13,5 @@ export const intakeSchema = z.object({lines:z.array(lineSchema.extend({inferred:
 export type Line = z.infer<typeof lineSchema>;
 export type ReviewedLine = Line & {inferred?: (keyof Line)[]};
 export const sample: Line = {model:'gpt-4o',requests:100000,input:2000,output:500,task:'chat',quality:'balanced',prefix:50,batch:20};
-export function publicLines(lines: ReviewedLine[]): Line[] { return lines.map(({inferred: _inferred, ...line}) => lineSchema.parse(line)); }
+export function publicLines(lines: ReviewedLine[]): Line[] { return lines.map(line => lineSchema.parse(Object.fromEntries(fields.map(key => [key,line[key]])))); }
 

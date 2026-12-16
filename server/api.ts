@@ -72,6 +72,7 @@ export function api(db:Database, origin:string) {
   });
   router.use((_req,res)=>{res.status(404).json({error:'Endpoint not found.'});});
   const errors: express.ErrorRequestHandler = (err,_req,res,_next)=>{
+    if (res.headersSent) {_next(err);return;}
     if (err instanceof z.ZodError || err.type==='entity.parse.failed') res.status(400).json({error:'Check the field values and try again.'});
     else if (err.type==='entity.too.large') res.status(413).json({error:'This input is too long.'});
     else res.status(503).json({error:'Storage is unavailable. Please retry.'});

@@ -13,7 +13,8 @@ export function charges(line: Line, m: Model, share = 1) {
   const input = n * line.input * m.input / 1e6;
   const output = n * line.output * m.output / 1e6;
   const list = input + output;
-  const prefix = Math.floor(line.input * line.prefix / 100);
+  const block = m.provider === 'Mistral' || m.provider === 'DeepSeek' ? 64 : 1;
+  const prefix = Math.floor(line.input * line.prefix / (100 * block)) * block;
   const hit = Math.min(.8, Math.max(0, 1 - 1 / Math.max(1,n)));
   const cachedRate = m.read === null ? m.input : hit * m.read + (1-hit) * m.write;
   const caching = prefix >= m.minPrefix ? Math.max(0,m.input-cachedRate) * n * prefix / 1e6 : 0;
