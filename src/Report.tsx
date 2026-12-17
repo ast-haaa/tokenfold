@@ -317,22 +317,22 @@ export default function ReportPage({ id }: { id?: string }) {
               </p>
               <div className="model-change">
                 <span>
-                  {byId[l.line.model].name}
+                  {byId[l.line.model]?.name ?? l.line.model}
                   <small>{money(l.current)}/mo</small>
                 </span>
                 <ArrowRight size={18} />
                 <span>
                   {l.share ? Math.round(l.share * 100) + "% to " : ""}
-                  {byId[l.selected].name}
+                  {byId[l.selected]?.name ?? l.selected}
                   <small>{money(l.optimized)}/mo</small>
                 </span>
               </div>
               <p>
                 {l.share
-                  ? `Route ${l.share * 100}% of traffic covering ${routing[l.line.task][1]} to ${byId[l.selected].name}. Keep the remaining requests on ${byId[l.line.model].name}.`
+                  ? `Route ${Math.round(l.share * 100)}% of traffic covering ${routing[l.line.task][1]} to ${byId[l.selected]?.name ?? l.selected}. Keep the remaining requests on ${byId[l.line.model]?.name ?? l.line.model}.`
                   : l.selected === l.line.model
                     ? "The current model has the lowest estimated cost at this task’s quality floor."
-                    : byId[l.selected].name +
+                    : (byId[l.selected]?.name ?? l.selected) +
                       " has the lowest estimated monthly cost among models meeting this task’s quality floor."}
               </p>
               <b className="saving">
@@ -344,20 +344,24 @@ export default function ReportPage({ id }: { id?: string }) {
                   <Clipboard size={15} /> Top model options{" "}
                   <ChevronDown size={14} />
                 </summary>
-                {l.options.map((o) => (
-                  <div className="option" key={o.model}>
-                    <div>
-                      <b>{byId[o.model].name}</b>
-                      <span>
-                        {tierNames[o.tier]} · {money(o.net)}/mo
-                      </span>
+                {l.options.map((o) => {
+                  const candidate = byId[o.model];
+                  return (
+                    <div className="option" key={o.model}>
+                      <div>
+                        <b>{candidate?.name ?? o.model}</b>
+                        <span>
+                          {tierNames[o.tier]} · {money(o.net)}/mo
+                        </span>
+                      </div>
+                      <small>
+                        {candidate
+                          ? `${candidate.tradeoff} Input $${candidate.input} / output $${candidate.output} per 1M.`
+                          : "Catalog pricing unavailable for this snapshot model."}
+                      </small>
                     </div>
-                    <small>
-                      {byId[o.model].tradeoff} Input ${byId[o.model].input} /
-                      output ${byId[o.model].output} per 1M.
-                    </small>
-                  </div>
-                ))}
+                  );
+                })}
               </details>
             </article>
           ))}
@@ -388,8 +392,8 @@ export default function ReportPage({ id }: { id?: string }) {
           ))}
           <p className="fine">
             Model selection or routing comes first. Cache pricing uses the
-            selected models. Eligible batch traffic takes the cheaper price.
-            Commitment applies last.
+            selected models. Batch savings follow each provider’s discount
+            stacking rules without double-counting. Commitment applies last.
           </p>
           <Link href="/methodology">
             See assumptions <ArrowUpRight size={14} />

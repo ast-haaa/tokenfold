@@ -116,8 +116,9 @@ function Library() {
           <p>No matching models. Try another name or provider.</p>
         )}
         <p className="fine">
-          DeepSeek lists two distinct direct-API models. Rates shown use peak
-          hours. GPT-4o is included for existing workloads.
+          DeepSeek lists two distinct direct-API models at peak rates. Mistral
+          Small 4 and Ministral 3B do not list cached input discounts. GPT-4o is
+          included for existing workloads.
         </p>
       </div>
     </main>
@@ -149,7 +150,7 @@ function Methodology() {
           ],
           [
             "Apply batch pricing",
-            "For the share of requests that can wait, we compare standard batch cost with cached online cost. Only the incremental reduction counts. This conservative approach also works across providers that limit the combination of discounts.",
+            "For the share of requests that can wait, providers that allow combined batch and prompt caching (Anthropic and Google Gemini) apply both cleanly without double-counting. OpenAI and Mistral select the cheaper of ordinary batch or cached online per deferred pool, and DeepSeek and Together AI text endpoints apply no batch discount.",
           ],
           [
             "Price the optional commitment",

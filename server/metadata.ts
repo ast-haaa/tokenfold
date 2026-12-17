@@ -1,24 +1,35 @@
 import type { Report } from "../shared/engine.ts";
+function escapeHtml(value: string) {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
 export function reportMetadata(
   html: string,
   report: Report,
   id: string,
   origin: string,
 ) {
-  const url = origin + "/r/" + id;
-  const image = origin + "/api/cards/" + id + ".png";
+  const safeId = encodeURIComponent(id);
+  const url = escapeHtml(origin + "/r/" + safeId);
+  const image = escapeHtml(origin + "/api/cards/" + safeId + ".png");
   const amount = new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
     maximumFractionDigits: 0,
   }).format(Math.abs(report.annual));
-  const title =
+  const title = escapeHtml(
     amount +
-    " in potential annual " +
-    (report.annual >= 0 ? "savings" : "additional spend") +
-    " | TokenFold";
-  const description =
-    "Explore the workload, model comparisons and pricing behind this estimate.";
+      " in potential annual " +
+      (report.annual >= 0 ? "savings" : "additional spend") +
+      " | TokenFold",
+  );
+  const description = escapeHtml(
+    "Explore the workload, model comparisons and pricing behind this estimate.",
+  );
   const graph = {
     "og:type": "website",
     "og:title": title,
@@ -45,6 +56,6 @@ export function reportMetadata(
     ),
   ];
   return html
-    .replace(/<title>.*?<\/title>/, "<title>" + title + "</title>")
-    .replace("<!--report-meta-->", tags.join("\n"));
+    .replace(/<title>.*?<\/title>/, () => "<title>" + title + "</title>")
+    .replace("<!--report-meta-->", () => tags.join("\n"));
 }

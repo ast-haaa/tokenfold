@@ -1,6 +1,13 @@
 import { afterEach, test } from "node:test";
 import { strict as assert } from "node:assert";
-import { extract, intakeModel } from "../server/intake.ts";
+import {
+  executeIntake,
+  extract,
+  InputBudgetError,
+  intakeModel,
+  prepareIntake,
+  usageCostMicros,
+} from "../server/intake.ts";
 import { sample } from "../shared/schema.ts";
 const originalFetch = globalThis.fetch;
 afterEach(() => {
@@ -58,4 +65,40 @@ test("refused, truncated, malformed and unavailable provider replies fail extrac
     throw new Error("timeout");
   };
   await assert.rejects(extract("A nightly extraction job", "test-fixture"));
+});
+test("intake preparation bounds worst-case cost and reconciles actual usage conservatively", async () => {
+  const prepared = prepareIntake("40k monthly chats on GPT-4o with 2k input");
+  assert.ok(prepared.bytes <= 16_000);
+  assert.ok(prepared.worstCaseMicros > 0 && prepared.worstCaseMicros <= 22_200);
+  assert.throws(() => prepareIntake("x".repeat(20_000)), InputBudgetError);
+  // Missing or invalid usage returns null so worst-case reservation stays locked
+  assert.equal(usageCostMicros(undefined), null);
+  assert.equal(
+    usageCostMicros({ prompt_tokens: -1, completion_tokens: 10 }),
+    null,
+  );
+  // Valid usage computes microdollars conservatively (rounding up)
+  assert.equal(
+    usageCostMicros({
+      prompt_tokens: 2000,
+      completion_tokens: 200,
+      prompt_tokens_details: { cached_tokens: 1000 },
+    }),
+    Math.ceil(1000 * 0.75 + 1000 * 0.075 + 200 * 4.5),
+  );
+  // executeIntake returns actualMicros when usage is present
+  globalThis.fetch = async () =>
+    Response.json({
+      choices: [
+        {
+          finish_reason: "stop",
+          message: {
+            content: JSON.stringify({ lines: [{ ...sample, inferred: [] }] }),
+          },
+        },
+      ],
+      usage: { prompt_tokens: 1500, completion_tokens: 120 },
+    });
+  const res = await executeIntake(prepared, "test-fixture");
+  assert.equal(res.actualMicros, Math.ceil(1500 * 0.75 + 120 * 4.5));
 });

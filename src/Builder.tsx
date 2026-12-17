@@ -186,7 +186,8 @@ function Editor({
             onChange={(v) =>
               edit(
                 "model",
-                models.find((x) => x.provider === (v as Provider))!.id,
+                models.find((x) => x.provider === (v as Provider))?.id ??
+                  line.model,
               )
             }
           >
@@ -475,7 +476,9 @@ export default function Builder() {
                 <i
                   style={{
                     width:
-                      (visible ? (100 * input) / (input + output) : 0) + "%",
+                      (visible && input + output > 0
+                        ? (100 * input) / (input + output)
+                        : 0) + "%",
                   }}
                 />
               </div>

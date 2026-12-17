@@ -7,6 +7,7 @@ export default tseslint.config(
       "data/**",
       "artifacts/**",
       "media/**",
+      ".wrangler/**",
     ],
   },
   ...tseslint.configs.recommended,

@@ -3,8 +3,15 @@ import { randomUUID, createHash } from "node:crypto";
 import { z } from "zod";
 import { linesSchema } from "../shared/schema.ts";
 import { calculate, type Report } from "../shared/engine.ts";
-import { extract } from "./intake.ts";
-import { reserve, type Database } from "./storage.ts";
+import { executeIntake, InputBudgetError, prepareIntake } from "./intake.ts";
+import {
+  budgetPeriod,
+  DAILY_BUDGET_BUCKET,
+  DAILY_BUDGET_MICROS,
+  reconcile,
+  reserve,
+  type Database,
+} from "./storage.ts";
 import { socialCard } from "./social.ts";
 
 const uuid = z.string().uuid();
@@ -45,7 +52,9 @@ export function api(
     async (req, res, next) => {
       const window = Math.floor(Date.now() / 3600000);
       const ip = createHash("sha256")
-        .update(window + ":" + (req.ip || req.socket.remoteAddress))
+        .update(
+          window + ":" + (req.ip || req.socket?.remoteAddress || "unknown"),
+        )
         .digest("hex");
       if (!(await reserve(db, kind + "-" + ip, window, max))) {
         res
@@ -60,38 +69,56 @@ export function api(
       .object({ description: z.string().trim().min(8).max(2000) })
       .strict()
       .parse(req.body);
-    if (!process.env.OPENAI_API_KEY) {
-      res
-        .status(503)
-        .json({
-          error: "AI intake is off. Enter your workload in the manual form.",
-        });
+    const key = process.env.OPENAI_API_KEY;
+    if (!key) {
+      res.status(503).json({
+        error: "AI intake is off. Enter your workload in the manual form.",
+      });
       return;
     }
+    let prepared;
+    try {
+      prepared = prepareIntake(description);
+    } catch (err) {
+      if (err instanceof InputBudgetError) {
+        res.status(413).json({ error: "This input is too long." });
+        return;
+      }
+      throw err;
+    }
+    const period = budgetPeriod();
     if (
       !(await reserve(
         db,
-        "intake-budget",
-        Math.floor(Date.now() / 86400000),
-        100,
+        DAILY_BUDGET_BUCKET,
+        period,
+        DAILY_BUDGET_MICROS,
+        prepared.worstCaseMicros,
       ))
     ) {
-      res
-        .status(429)
-        .json({
-          error: "Today’s AI budget is used. The manual form is ready.",
-        });
+      res.status(429).json({
+        error: "Today’s AI budget is used. The manual form is ready.",
+      });
       return;
     }
     try {
-      res.json(await extract(description, process.env.OPENAI_API_KEY));
+      const { data, actualMicros } = await executeIntake(prepared, key);
+      if (actualMicros !== null) {
+        await reconcile(
+          db,
+          DAILY_BUDGET_BUCKET,
+          period,
+          prepared.worstCaseMicros,
+          actualMicros,
+        ).catch(() => {});
+      }
+      res.json(data);
     } catch {
-      res
-        .status(503)
-        .json({
-          error:
-            "AI intake could not return a complete workload. Review the manual form instead.",
-        });
+      // Conservative policy: keep worst-case reservation when provider charge is uncertain.
+      res.status(503).json({
+        error:
+          "AI intake could not return a complete workload. Review the manual form instead.",
+      });
     }
   });
   router.post("/reports", limit("reports", 60), async (req, res) => {
@@ -133,13 +160,13 @@ export function api(
       res.status(404).json({ error: "This report does not exist." });
       return;
     }
-    const { rows } = await db.query<{ id: string; emailed: boolean }>(
+    const { rows } = await db.query<{ id: string; emailed: boolean | number }>(
       `INSERT INTO leads(id,report_id,email,company,role,band,intent) VALUES($1,$2,$3,$4,$5,$6,$7)
       ON CONFLICT(report_id,email,intent) DO UPDATE SET company=excluded.company,role=excluded.role,band=excluded.band RETURNING id,emailed`,
       [randomUUID(), l.reportId, l.email, l.company, l.role, l.band, l.intent],
     );
     const lead = rows[0];
-    if (lead.emailed) {
+    if (lead.emailed === true || lead.emailed === 1) {
       res.json({ delivered: true });
       return;
     }
@@ -160,12 +187,10 @@ export function api(
         3,
       ))
     ) {
-      res
-        .status(429)
-        .json({
-          error:
-            "Saved. The daily email limit for this address has been reached.",
-        });
+      res.status(429).json({
+        error:
+          "Saved. The daily email limit for this address has been reached.",
+      });
       return;
     }
     try {
@@ -192,12 +217,10 @@ export function api(
       await db.query("UPDATE leads SET emailed=true WHERE id=$1", [lead.id]);
       res.json({ delivered: true });
     } catch {
-      res
-        .status(503)
-        .json({
-          error:
-            "Your details were saved, but delivery failed. Copy the report link or try again.",
-        });
+      res.status(503).json({
+        error:
+          "Your details were saved, but delivery failed. Copy the report link or try again.",
+      });
     }
   });
   router.use((_req, res) => {

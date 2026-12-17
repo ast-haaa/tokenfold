@@ -12,10 +12,10 @@ The six-day window starts with the first actual commit on December 16, 2026. Hou
 
 ## Day 2 — 2026-12-17
 
-**Hours worked:** Approximately 0.25  
-**Shipped today:** Published the browser calculator on GitHub Pages, generated the pricing, tier and prompt references, documented acquisition economics and added provider-response fixtures. Verified both release workflows, opened a report in a fresh browser session and checked storage, private lead capture and PNG rendering in the local D1 runtime.  
-**Learned:** A share link containing only validated workload assumptions can preserve the calculator experience even when the server deployment ends. A retained backend is still needed for intake, private leads and dynamic cards.  
-**Stuck on:** Permanent backend hosting requires a connected account. Three real interviews and their resulting product changes require first-hand evidence.  
+**Hours worked:** Approximately 0.25 (initial Pages release) plus a subsequent audit/hardening session (unmeasured)  
+**Shipped today:** Published the browser calculator on GitHub Pages, generated the pricing, tier and prompt references, documented acquisition economics and added provider-response fixtures. Subsequently completed a full security, pricing, and engine audit: verified all 20 model rates and caching/batch stacking rules against official provider documentation, corrected Mistral Small 4 / Ministral 3B uncached status, added OpenAI 128-token cache blocks, separated provider-specific Batch+Caching stacking without double-counting, upgraded daily AI spending controls to atomic microdollar reservations against the $5.00 UTC daily cap with post-usage reconciliation, hardened metadata escaping and Worker 404/error handling, updated MODEL_TIERS.md with public benchmark citations separated from engineering judgment, and expanded automated verification to 22 tests.  
+**Learned:** Mistral's official pricing table omits cached input discounts (`—`) on Mistral Small 4 and Ministral 3B, while Anthropic and Google Gemini allow combining Batch and Prompt Caching whereas OpenAI prohibits stacking them. Also confirmed `String.prototype.replace` dollar-sign pitfalls and `.wrangler/` lint exclusions.  
+**Stuck on:** Permanent backend hosting requires a connected account. Three real interviews and their resulting product changes require first-hand evidence, and live OpenAI/Resend API keys remain unconfigured for end-to-end provider smoke tests.  
 **Tomorrow:** Verify any newly connected deployment and run a provider-backed intake and mail test if credentials are available.
 
 ## Day 3 — 2026-12-18

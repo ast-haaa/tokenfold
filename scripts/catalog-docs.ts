@@ -9,17 +9,17 @@ import {
 import { prompt, outputSchema, intakeModel } from "../server/intake.ts";
 const notes: Record<string, string> = {
   OpenAI:
-    "30-minute cache writes apply to the GPT-6 entries. Earlier models use ordinary input pricing on misses. The engine uses 24-hour batch pricing.",
+    "30-minute cache writes apply to the GPT-6 entries; earlier models (`gpt-5.4-mini`, `gpt-4o`) use ordinary input pricing on misses. Minimum cacheable prefix is 1,024 tokens scaling in 128-token blocks. The engine uses 24-hour Batch API pricing (50% off) and does not combine Batch with Prompt Caching per OpenAI documentation. Requests above 272K input tokens trigger long-context pricing; the editor caps input at 96,000 tokens inside the standard tier.",
   Anthropic:
-    "Use the five-minute cache write price and short-context Haiku rates. The editor caps input below the Haiku long-context price breakpoint.",
+    "Uses the five-minute cache write price (1.25x input) with a 512-token minimum prefix. Claude Haiku 5.5 uses <=100K prompt rates ($0.10/$0.50; >100K shifts to $0.50/$2.50, cache read $0.05, write $0.625); the editor caps input at 96,000 tokens inside the <=100K tier. Message Batches apply a 50% discount and stack multiplicatively with Prompt Caching (with best-effort batch cache hits).",
   Google:
-    "Use implicit cache hits only. The dated Gemini 4 estimate precedes the announced January 2027 cache-write change. Explicit cache storage is outside this scenario.",
+    "Uses implicit cache hits only with a 4,096-token minimum prefix; explicit cache storage is outside this model. Dated Gemini 4 rates precede the announced January 12, 2027 1.25x cache-write change. Batch API discounts input and output by 50%; Gemini 4 applies implicit caching across Batch, while Gemini 3.5 Flash-Lite bills batch cache reads at the standard $0.03 read rate.",
   Mistral:
-    "Use the model-specific cached-input price and 64-token cache blocks. Batch text runs at half the ordinary rate.",
+    "Mistral Large 4 lists a $0.07/1M cached input rate with 64-token cache blocks. Mistral Small 4 and Ministral 3 (3B) list no cached input rate (`—`) on the official pricing table, so prompt caching savings are disabled (`read: null`). Batch text runs at 50% off without documented stacking with caching.",
   DeepSeek:
-    "Use peak rates for both plans. Off-peak is half these rates and depends on the request time. The two distinct direct endpoints are Pro and Flash. Legacy aliases resolve to Flash. The rate card provides no third mid-tier endpoint or 24-hour batch discount.",
+    "Uses peak rates for both direct plans (`deepseek-v4-pro` and `deepseek-flash`). Off-peak is half these rates during off-peak UTC windows. Uses 64-token cache storage blocks. Legacy aliases resolve to Flash. The rate card provides no third mid-tier endpoint or 24-hour batch discount.",
   "Together AI":
-    "Use serverless inference. The batch discount list applies only to selected audio models. These text models use ordinary rates for deferred traffic.",
+    "Uses serverless inference (`Kimi K3.1 Pro`, `DeepSeek V4.1 Flash 1214` FP4 endpoint, `Qwen3.5 9B`). Qwen3.5 9B publishes no cached read price (`savings disabled`). Together AI's 50% batch discount list applies only to selected audio models, so these text models use ordinary rates for deferred traffic.",
 };
 let pricing =
   "# Published API prices\n\nAll rates are USD per one million billable text tokens. Cache misses use the write price shown below. Batch columns give the input and output rates before caching.\n";
@@ -39,15 +39,25 @@ for (const p of providers) {
       checked +
       "\n";
     pricing +=
-      "  - Prompt caching: write $" +
-      m.write +
-      " / read " +
-      (m.read === null ? "unpublished, savings disabled" : "$" + m.read) +
-      " per 1M. Batch: input $" +
+      "  - Prompt caching: " +
+      (m.read === null
+        ? "unpublished or not listed on official pricing grid, savings disabled"
+        : "write $" +
+          m.write +
+          " / read $" +
+          m.read +
+          " per 1M (min " +
+          m.minPrefix +
+          " tokens, " +
+          m.cacheBlock +
+          "-token blocks)") +
+      ". Batch: input $" +
       Number((m.input * m.batch).toFixed(6)) +
       " / output $" +
       Number((m.output * m.batch).toFixed(6)) +
-      " per 1M. [Official rates](" +
+      " per 1M (stacking: " +
+      m.batchCacheMode +
+      "). [Official rates](" +
       sources[p] +
       ") — checked " +
       checked +
@@ -59,94 +69,96 @@ pricing +=
 pricing +=
   "- Cache behaviour: [OpenAI](https://developers.openai.com/api/docs/guides/prompt-caching), [Anthropic](https://platform.claude.com/docs/en/build-with-claude/prompt-caching), [Google](https://aistudio.google.com/docs/caching), [Mistral](https://docs.mistral.ai/inference/conversations/advanced/prompt-caching), [DeepSeek](https://api-docs.deepseek.com/guides/kv_cache/).\n";
 pricing +=
-  "- Discount eligibility: [Together batch models](https://docs.together.ai/docs/inference/batch/overview), [Mistral batch](https://docs.mistral.ai/capabilities/batch).\n";
+  "- Discount eligibility: [OpenAI Batch](https://developers.openai.com/api/docs/guides/batch), [Together batch models](https://docs.together.ai/docs/inference/batch/overview), [Mistral batch](https://docs.mistral.ai/capabilities/batch).\n";
 pricing +=
-  "- The 80% warm-hit rate, minimum 4,096-token threshold for Together and Flash-Lite, task-specific easy-request shares and fictional 20% commitment are modelling assumptions. The engine prices cache and batch as alternative ways of serving a deferred request. Confirm these inputs in billing telemetry.\n";
+  "- The 80% warm-hit rate, minimum 4,096-token threshold for Together Kimi/DeepSeek, task-specific easy-request shares and fictional 20% commitment are modelling assumptions. Non-stacking providers (OpenAI, Mistral) choose the cheaper of ordinary batch or cached online per deferrable pool without double-counting. Confirm these inputs in billing telemetry.\n";
 await writeFile("PRICING_SOURCES.md", pricing);
 const proof: Record<string, [string, string]> = {
   "gpt-6.3-astra": [
     "https://developers.openai.com/api/docs/models/gpt-6.3-astra",
-    "Flagship for the hardest projects. Broad frontier placement is a conservative candidate set for quality-sensitive evaluation.",
+    "Benchmark evidence: Artificial Analysis Intelligence Index ~64 (max effort) and ~67.3% on Terminal-Bench 4.1. Engineering judgment: Frontier (3) across all six tasks as the flagship baseline for quality-sensitive evaluation.",
   ],
   "gpt-6.2-sol": [
     "https://developers.openai.com/api/docs/models/gpt-6.2-sol",
-    "Everyday production and coding guidance supports balanced general work and a coding shortlist.",
+    "Benchmark evidence: Artificial Analysis Intelligence Index ~57 (max effort) with strong automation and science scores; OpenAI positions Sol for everyday coding and reasoning. Engineering judgment: Code frontier shortlist (3); balanced (2) on chat, extraction, summary, RAG and agents.",
   ],
   "gpt-6-luna": [
     "https://developers.openai.com/api/docs/models/gpt-6-luna",
-    "Efficient model for high-volume workloads. Narrow classification gets the higher tier.",
+    "Benchmark evidence: Artificial Analysis Intelligence Index ~28–37 across reasoning effort tiers, optimized for speed and 1M context. Engineering judgment: Economy (1) for general tasks; balanced (2) only for fixed-schema extraction/classification.",
   ],
   "gpt-4o": [
     "https://developers.openai.com/api/docs/models/gpt-4o",
-    "Legacy general-purpose baseline. The engine only offers it when a user already runs it.",
+    "Benchmark evidence: Legacy GPT-4-class general baseline documented by OpenAI; superseded by GPT-6/5.4 tiers. Engineering judgment: Balanced (2) across tasks and retained only when selected as an existing workload baseline.",
   ],
   "gpt-5.4-mini": [
     "https://developers.openai.com/api/docs/models/gpt-5.4-mini",
-    "Provider specifically documents coding, computer use and subagents. Middle tier retains room for more demanding tasks.",
+    "Benchmark evidence: OpenAI documents structured coding, computer-use and subagent capability on the GPT-5.4 mini model card. Engineering judgment: Balanced (2) across tasks while leaving frontier headroom to GPT-6.2/6.3.",
   ],
   "claude-fable-5-2": [
     "https://platform.claude.com/docs/en/about-claude/pricing",
-    "Provider flags demanding reasoning and long-horizon agentic work. Frontier suitability for the simpler tasks is editorial extrapolation.",
+    "Benchmark evidence: Terminal-Bench ~65.8%–66.1% across agent harnesses and top-tier Artificial Analysis Intelligence Index. Engineering judgment: Frontier (3) across all six tasks; simpler chat/summary/extraction placements extrapolate from flagship reasoning.",
   ],
   "claude-sonnet-5-5": [
     "https://platform.claude.com/docs/en/about-claude/models/overview",
-    "General intelligence and speed support balanced usage. Coding placement reflects the Sonnet family’s software engineering focus.",
+    "Benchmark evidence: Terminal-Bench 4.0/4.1 ~63.9%–70.6% and strong SWE-bench coding performance. Engineering judgment: Frontier (3) for code generation; balanced (2) for chat, extraction, summary, RAG and agents.",
   ],
   "claude-haiku-5-5": [
     "https://platform.claude.com/docs/en/about-claude/pricing",
-    "Provider singles out high-volume extraction, routing and classification, so extraction gets a higher floor than agentic execution.",
+    "Benchmark evidence: Terminal-Bench ~40.0% (trailing Sonnet/Fable on deep multi-step loops); Anthropic highlights high-volume routing and classification. Engineering judgment: Balanced (2) for bounded extraction; economy (1) elsewhere.",
   ],
   "gemini-4-carbon": [
     "https://aistudio.google.com/models/carbon",
-    "Advanced scientific reasoning, factual precision and long-horizon agents support the frontier shortlist.",
+    "Benchmark evidence: Artificial Analysis Intelligence Index up to ~60 with frontier GPQA/SWE-bench coding and security defense performance. Engineering judgment: Frontier (3) across all tasks as Google's flagship heavy-reasoning baseline.",
   ],
   "gemini-4-neon": [
     "https://aistudio.google.com/docs/models/gemini-4-neon",
-    "Advanced coding and multimodal reasoning support coding headroom and balanced general tasks.",
+    "Benchmark evidence: Artificial Analysis Intelligence Index ~61–62 (xhigh effort) with strong enterprise coding and agent evaluations. Engineering judgment: Frontier (3) for code; balanced (2) for other tasks pending workload-specific evals.",
   ],
   "gemini-4-hydrogen": [
     "https://aistudio.google.com/docs/models/gemini-4-hydrogen",
-    "Efficient everyday coding and agent workloads support balanced scores across the supported text tasks.",
+    "Benchmark evidence: Google AI Studio documents fast one-shot execution and everyday coding/agent suitability within Gemini 4. Engineering judgment: Balanced (2) across all six text tasks.",
   ],
   "gemini-3.5-flash-lite": [
     "https://aistudio.google.com/docs/models/gemini-3.5-flash-lite",
-    "Google describes simple data processing and high-throughput use. Fixed-schema extraction receives the strongest rating.",
+    "Benchmark evidence: Artificial Analysis Intelligence Index ~11.7 (standard), ~54.2% SWE-bench Pro, ~75%–83% GPQA Diamond (effort-dependent). Engineering judgment: Balanced (2) for fixed-schema extraction; economy (1) for chat, summary, code, RAG and agents.",
   ],
   "mistral-large-4": [
     "https://docs.mistral.ai/models/mistral-large-4-0",
-    "Provider highlights agentic capabilities and coding performance. General tasks retain balanced ratings pending task-specific evals.",
+    "Benchmark evidence: 1T-class sparse MoE open-weight model with strong Terminal-Bench / DeepSWE coding and long-context agent scores (~1M context). Engineering judgment: Frontier (3) for code and agents; balanced (2) for chat, extraction, summary and RAG.",
   ],
   "mistral-small-4": [
     "https://docs.mistral.ai/models/mistral-small-4-0-26-03",
-    "Combines instruct, reasoning and coding in a compact model. Middle-tier placement reflects that breadth.",
+    "Benchmark evidence: ~78% MMLU-Pro, ~57.1%–76.9% GPQA Diamond (effort-dependent) and ~64 LiveCodeBench in a 119B MoE (6B active) footprint. Engineering judgment: Balanced (2) across all tasks.",
   ],
   "ministral-3b": [
     "https://docs.mistral.ai/models/ministral-3-3b-25-12",
-    "Smallest Ministral variant. Use bounded tasks as candidates and exclude autonomous multi-step work from the shortlist.",
+    "Benchmark evidence: ~70.7%–72.1% MMLU, ~53.4% GPQA Diamond (reasoning variant) and ~54.8% LiveCodeBench on a 3B edge footprint. Engineering judgment: Economy (1) on bounded tasks; excluded (0) from autonomous multi-step agents.",
   ],
   "deepseek-v4-pro": [
     "https://api-docs.deepseek.com/updates/",
-    "Pro reasoning and agentic coding evidence supports the top coding and agent shortlist. Other tasks use the middle floor.",
+    "Benchmark evidence: ~90.1%–92.8% GPQA Diamond, ~80.6%–95.2% SWE-bench Verified (~55.4% Pro) and ~67.9%–78.7% Terminal-Bench. Engineering judgment: Frontier (3) for code and agents; balanced (2) on chat, extraction, summary and RAG.",
   ],
   "deepseek-flash": [
     "https://api-docs.deepseek.com/updates/",
-    "The December 14 update reports Terminal Bench and long-horizon improvements. Medium tier recognises broad capability without assuming equivalence on user data.",
+    "Benchmark evidence: December 2026 checkpoint scores ~61.1% on Terminal-Bench 4.1 and ~79% on SWE-bench Verified equivalents. Engineering judgment: Balanced (2) across tasks pending domain-specific evaluation.",
   ],
   "kimi-k3.1-pro": [
     "https://www.together.ai/models/kimi-k3-1-pro",
-    "Document QA results and agentic coding guidance support high retrieval, coding and agent tiers.",
+    "Benchmark evidence: ~94.2% GPQA Diamond, ~65.7%–68.2% Terminal-Bench 4.0, ~84.1%–87.7% MMMU-Pro and ~47 Artificial Analysis Intelligence Index. Engineering judgment: Frontier (3) for code, RAG and agents; balanced (2) on chat, extraction and summary.",
   ],
   "hosted-v4.1-flash": [
     "https://api-docs.deepseek.com/updates/",
-    "Same dated Flash model family at a different endpoint. Hosted settings can change latency and effective accuracy.",
+    "Benchmark evidence: Hosted DeepSeek V4.1 Flash 1214 FP4 checkpoint (same Terminal-Bench ~61.1% family; quantization/hosting settings can affect tail accuracy). Engineering judgment: Balanced (2) across tasks.",
   ],
   "qwen3.5-9b": [
     "https://www.together.ai/models/qwen3-5-9b",
-    "Compact hosted model. Bounded extraction is a stronger fit than nuanced dialogue or complex tool execution.",
+    "Benchmark evidence: ~78.6%–80.6% GPQA Diamond (reasoning variants), ~76.4% SWE-bench Verified, ~18%–21% non-reasoning Terminal-Bench baseline. Engineering judgment: Balanced (2) for bounded extraction; economy (1) elsewhere including agents.",
   ],
 };
 let tiers =
-  "# Task-specific model tiers\n\nUse 0 for excluded, 1 for economy, 2 for balanced and 3 for frontier. The three user settings admit floors of 1, 2 and 3. For example, economy still excludes a model marked 0 for an agentic task. These ordinal scores are editorial judgments informed by the linked sources. They are neither measured pass rates nor guarantees.\n\n";
+  "# Task-specific model tiers\n\nUse 0 for excluded, 1 for economy, 2 for balanced and 3 for frontier. The three user settings admit floors of 1, 2 and 3. For example, economy still excludes a model marked 0 for an agentic task. Each row below separates **Benchmark evidence** (public leaderboards and official model cards reviewed on " +
+  checked +
+  ") from **Engineering judgment** (editorial task placement).\n\n";
 tiers +=
   "| Provider / model | Chat | Extract | Summary | Code | RAG | Agent | Evidence and placement rationale |\n|---|---:|---:|---:|---:|---:|---:|---|\n";
 for (const m of models) {
@@ -160,12 +172,12 @@ for (const m of models) {
     Object.values(m.tiers).join(" | ") +
     " | " +
     why +
-    " [Evidence](" +
+    " [Source](" +
     url +
     ") |\n";
 }
 tiers +=
-  "\nThe least directly evidenced tasks are summarisation and conversational tone. General-purpose instruction following is a proxy. Structured output support constrains syntax and still requires a semantic test. Compare quality on held-out requests from each actual workload before switching. A split plan only uses the relaxed tier for traffic the team can deterministically recognise as easy. Review routing precision in production.\n\nTask column order: " +
+  "\n## Benchmark vs judgment boundary\n\n- **Code generation & agentic workflows** draw directly on SWE-bench Verified/Pro, Terminal-Bench 4.0/4.1, and LiveCodeBench.\n- **Reasoning & RAG / Q&A** draw on GPQA Diamond, MMLU-Pro, MMMU-Pro, and Artificial Analysis Intelligence Index alongside long-context documentation.\n- **Chat assistant, extraction/classification, and summarisation** lack universal standardized quality floors across enterprise domains; placements in those columns are engineering judgments using general instruction-following proxies and structured-output support.\n\nAlways evaluate held-out production prompts before migrating traffic. A split plan only routes the fraction of traffic your application can deterministically classify as easy.\n\nTask column order: " +
   Object.values(tasks).join(", ") +
   ".\n";
 await writeFile("MODEL_TIERS.md", tiers);

@@ -1,25 +1,30 @@
 # Verification
 
-Run `npm ci` and `npm test`. The seventeen tests use Node’s test runner via tsx. PostgreSQL integration tests start isolated in-memory PGlite instances and require no API keys.
+Run `npm ci` and `npm test`. The 22 tests use Node’s test runner via tsx. PostgreSQL integration tests start isolated in-memory PGlite instances and require no API keys.
 
 | File | Automated case |
 | --- | --- |
 | tests/engine.test.ts | Input and output rates independently produce a $1,000 baseline. |
 | tests/engine.test.ts | Repeated-prefix reads and cold writes use the selected model’s separate rates. |
 | tests/engine.test.ts | Short prefixes and a single cold request earn zero cache savings. |
-| tests/engine.test.ts | Deferred requests receive only the incremental batch reduction. |
+| tests/engine.test.ts | Batch and caching follow provider stacking rules without double-counting (OpenAI non-stacking, Anthropic multiplicative stacking, Gemini 3.5 Flash-Lite standard-read floor). |
+| tests/engine.test.ts | OpenAI 128-token blocks, Mistral Small 4 / Ministral 3B / Qwen3.5 9B uncached rates, and DeepSeek non-batch behavior match verified provider docs. |
 | tests/engine.test.ts | Replaced models earn no discounts and contributions reconcile to the final difference. |
 | tests/engine.test.ts | Frontier quality bars routing and may increase spend. |
 | tests/engine.test.ts | Split routing leaves hard requests on the original model. |
 | tests/engine.test.ts | The lowest-cost suitable configuration can have zero savings. |
 | tests/engine.test.ts | Commitment applies once after technical levers across multiple lines. |
 | tests/engine.test.ts | Three candidates meet the task floor and rank by effective monthly cost. |
+| tests/engine.test.ts | Zero token counts, extreme workloads, single-request routing guard, and invalid inputs behave safely or fail closed. |
 | tests/intake.test.ts | Valid multi-job extraction preserves inference flags and explicit zeros. |
 | tests/intake.test.ts | Malformed, empty and oversized response shapes fail parsing. |
 | tests/intake.test.ts | Unknown model, wrong type, out-of-range values, private extra field and incorrect inference key are rejected. |
 | tests/providers.test.ts | A mocked two-job OpenAI response exercises the exact schema, bounded token request, and separate inferred-field lists. |
 | tests/providers.test.ts | Refused, truncated, malformed and timed-out provider responses fail extraction. |
-| tests/api.test.ts | Twelve concurrent reservations produce at most four successes and a new window resets the allowance. |
+| tests/providers.test.ts | Intake preparation bounds worst-case microdollar cost and usage calculation reconciles actual tokens conservatively. |
+| tests/api.test.ts | Atomic $5.00 daily microdollar budget prevents overshoot under concurrent reservations and reconciles downward cleanly. |
+| tests/api.test.ts | HTTP intake reconciles actual usage, retains uncertain failure reservations, enforces concurrent $5.00 cap, and keeps manual reports working when capped. |
+| tests/api.test.ts | Metadata tag generation escapes HTML and preserves dollar signs during string replacement. |
 | tests/api.test.ts | Report creation, duplicate lead handling, private lead isolation, PNG signature, manual fallback and IP limits run over HTTP against a real database. |
 
 ## Browser and deployment checks

@@ -1,4 +1,5 @@
-export const checked = "2026-12-16";
+export const checked = "2026-12-17";
+export type BatchCacheMode = "none" | "multiplicative" | "standard_read";
 export const tasks = {
   chat: "Chat assistant",
   extract: "Classification / extraction",
@@ -40,7 +41,9 @@ export interface Model {
   read: number | null;
   write: number;
   minPrefix: number;
+  cacheBlock: number;
   batch: number;
+  batchCacheMode: BatchCacheMode;
   tiers: Record<Task, number>;
   tradeoff: string;
   small: boolean;
@@ -59,10 +62,22 @@ function model(
   scores: string,
   tradeoff: string,
   small = false,
+  batchCacheMode?: BatchCacheMode,
+  cacheBlock?: number,
 ): Model {
   const [chat, extract, summary, code, rag, agent] = scores
     .split("")
     .map(Number);
+  const defaultMode: BatchCacheMode =
+    provider === "Anthropic" || provider === "Google"
+      ? "multiplicative"
+      : "none";
+  const defaultBlock =
+    provider === "OpenAI"
+      ? 128
+      : provider === "Mistral" || provider === "DeepSeek"
+        ? 64
+        : 1;
   return {
     provider,
     id,
@@ -72,7 +87,9 @@ function model(
     read,
     write,
     minPrefix,
+    cacheBlock: cacheBlock ?? defaultBlock,
     batch,
+    batchCacheMode: batchCacheMode ?? defaultMode,
     tiers: { chat, extract, summary, code, rag, agent },
     tradeoff,
     small,
@@ -223,7 +240,7 @@ export const models = [
     0.5,
     "222222",
     "Efficient Gemini 4 option for everyday workloads.",
-    true,
+    false,
   ),
   model(
     "Google",
@@ -238,6 +255,7 @@ export const models = [
     "121111",
     "High-volume classification and translation; assumes implicit caching.",
     true,
+    "standard_read",
   ),
   model(
     "Mistral",
@@ -258,12 +276,12 @@ export const models = [
     "Mistral Small 4",
     0.15,
     0.6,
-    0.015,
+    null,
     0.15,
-    64,
+    0,
     0.5,
     "222222",
-    "Compact hybrid reasoning; validate difficult edge cases.",
+    "Compact hybrid reasoning; cached input rate not listed by Mistral.",
   ),
   model(
     "Mistral",
@@ -271,12 +289,12 @@ export const models = [
     "Ministral 3B",
     0.1,
     0.1,
-    0.01,
+    null,
     0.1,
-    64,
+    0,
     0.5,
     "111110",
-    "Small open-weight model suited to bounded tasks.",
+    "Small open-weight model suited to bounded tasks; no listed cache tier.",
     true,
   ),
   model(

@@ -37,7 +37,11 @@ async function initialize() {
 const app = express();
 app.disable("x-powered-by");
 app.set("trust proxy", 1);
-const origin = (req: express.Request) => "https://" + req.hostname;
+const origin = (req: express.Request) => {
+  const host = req.get("x-forwarded-host") || req.get("host") || req.hostname;
+  const proto = req.protocol === "http" ? "http" : "https";
+  return proto + "://" + host;
+};
 app.use(async (_req, _res, next) => {
   await initialize();
   next();
@@ -46,19 +50,30 @@ app.get("/health", (_req, res) => {
   res.json({ ok: true });
 });
 app.get("/r/:id", async (req, res) => {
+  const reqOrigin = origin(req);
+  const template = await bindings.ASSETS.fetch(reqOrigin + "/index.html");
+  const html = await template.text();
   const report = await findReport(db, req.params.id);
   if (!report) {
-    res.status(404).send("Report not found.");
+    res.status(404).type("html").send(html);
     return;
   }
-  const template = await bindings.ASSETS.fetch(origin(req) + "/index.html");
-  res
-    .type("html")
-    .send(
-      reportMetadata(await template.text(), report, req.params.id, origin(req)),
-    );
+  res.type("html").send(reportMetadata(html, report, req.params.id, reqOrigin));
 });
 app.use("/api", api(db, origin));
+const finalErrorHandler: express.ErrorRequestHandler = (
+  err,
+  _req,
+  res,
+  next,
+) => {
+  if (res.headersSent) {
+    next(err);
+    return;
+  }
+  res.status(500).send("Service unavailable.");
+};
+app.use(finalErrorHandler);
 app.listen(8080);
 export default {
   async fetch(request: Request) {
@@ -74,7 +89,8 @@ export default {
         "x-forwarded-for",
         request.headers.get("cf-connecting-ip") || "unknown",
       );
-      headers.set("x-forwarded-host", url.hostname);
+      headers.set("x-forwarded-host", url.host);
+      headers.set("x-forwarded-proto", url.protocol.replace(":", ""));
       return handleAsNodeRequest(8080, new Request(request, { headers }));
     }
     const path = ["/", "/library", "/methodology", "/example"].includes(

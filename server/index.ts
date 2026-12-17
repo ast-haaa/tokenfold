@@ -22,7 +22,11 @@ if (production && !process.env.DATABASE_URL && !process.env.DATA_DIR)
 const db = await openDatabase();
 const app = express();
 app.disable("x-powered-by");
-app.set("trust proxy", Number(process.env.TRUST_PROXY_HOPS || 0));
+const trustHops = Math.max(
+  0,
+  Math.floor(Number(process.env.TRUST_PROXY_HOPS) || 0),
+);
+app.set("trust proxy", trustHops);
 app.use((_req, res, next) => {
   res.set({
     "X-Content-Type-Options": "nosniff",
@@ -54,6 +58,26 @@ app.get(
     res.type("html").send(html);
   },
 );
-app.listen(port, production ? "0.0.0.0" : "127.0.0.1", () =>
+const finalErrorHandler: express.ErrorRequestHandler = (
+  err,
+  _req,
+  res,
+  next,
+) => {
+  if (res.headersSent) {
+    next(err);
+    return;
+  }
+  res.status(500).send("Service unavailable.");
+};
+app.use(finalErrorHandler);
+const server = app.listen(port, production ? "0.0.0.0" : "127.0.0.1", () =>
   console.log("TokenFold listening on port " + port),
 );
+const shutdown = () => {
+  server.close(() => {
+    process.exit(0);
+  });
+};
+process.on("SIGINT", shutdown);
+process.on("SIGTERM", shutdown);
