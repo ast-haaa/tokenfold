@@ -1,5 +1,13 @@
-import tseslint from 'typescript-eslint';
+import tseslint from "typescript-eslint";
 export default tseslint.config(
-  { ignores: ['node_modules/**','dist/**','data/**','artifacts/**','media/**'] },
-  ...tseslint.configs.recommended
+  {
+    ignores: [
+      "node_modules/**",
+      "dist/**",
+      "data/**",
+      "artifacts/**",
+      "media/**",
+    ],
+  },
+  ...tseslint.configs.recommended,
 );
