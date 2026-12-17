@@ -27,3 +27,5 @@ Run `npm ci` and `npm test`. The seventeen tests use Node’s test runner via ts
 Run `node scripts/browser-check.mjs` against a full-stack server on port 3000, or set `TEST_ORIGIN`. Install Chrome and run `npx playwright install ffmpeg` first. The script checks reload persistence, add/remove, public report creation, social metadata, search, disabled-AI fallback, JavaScript errors and mobile overflow. It captures the README images and WebM. Run it on a test instance with AI disabled.
 
 GitHub Actions runs lint, TypeScript, tests and a production build on pushes to main and pull requests. The mobile Lighthouse audit of the Cloudflare calculator on December 16 scored 97 Performance, 100 Accessibility and 100 Best Practices.
+
+On December 17, the deployed GitHub Pages calculator scored 94 Performance, 100 Accessibility and 100 Best Practices in Lighthouse 12.8.2 mobile mode. Chrome verified draft persistence and reopened a share link in a fresh session with the same $1,200 baseline. A separate Wrangler local D1 check verified report and lead writes, public-field isolation, social tags and an 8,407-byte PNG on the full-stack build.

@@ -13,7 +13,7 @@ The six-day window starts with the first actual commit on December 16, 2026. Hou
 ## Day 2 — 2026-12-17
 
 **Hours worked:** Approximately 0.25  
-**Shipped today:** Generated the model-tier, pricing and prompt references from the implementation, documented acquisition economics, added provider-response fixtures and prepared GitHub Pages delivery.  
+**Shipped today:** Published the browser calculator on GitHub Pages, generated the pricing, tier and prompt references, documented acquisition economics and added provider-response fixtures. Verified both release workflows, opened a report in a fresh browser session and checked storage, private lead capture and PNG rendering in the local D1 runtime.  
 **Learned:** A share link containing only validated workload assumptions can preserve the calculator experience even when the server deployment ends. A retained backend is still needed for intake, private leads and dynamic cards.  
 **Stuck on:** Permanent backend hosting requires a connected account. Three real interviews and their resulting product changes require first-hand evidence.  
 **Tomorrow:** Verify any newly connected deployment and run a provider-backed intake and mail test if credentials are available.

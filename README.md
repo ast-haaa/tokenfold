@@ -62,4 +62,4 @@ For a Node deployment, render.yaml describes the service and database. Review th
 
 ## Submission evidence
 
-Provider rates, editorial quality judgments, complete prompts, tests and the build history are documented at the repository root. The December 16 full-stack mobile Lighthouse run measured 97 Performance, 100 Accessibility and 100 Best Practices. Real customer interviews, five genuine commit dates, live provider credentials, and the Google Form destination remain outstanding. See CUSTOMER_CONVERSATIONS.md and BUILD_LOG.md.
+Provider rates, editorial quality judgments, complete prompts, tests and the build history are documented at the repository root. On December 17, the deployed GitHub Pages calculator scored **94 Performance, 100 Accessibility and 100 Best Practices** on mobile Lighthouse. A fresh browser session reproduced a shared workload’s $1,200 monthly baseline. The December 16 full-stack preview scored 97, 100 and 100 respectively. Real customer interviews, five genuine commit dates, a retained full-stack host, live provider credentials and the Google Form destination remain outstanding. See CUSTOMER_CONVERSATIONS.md and BUILD_LOG.md.
