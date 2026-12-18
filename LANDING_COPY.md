@@ -1,13 +1,13 @@
 # TokenFold landing copy
 
 **Headline**  
-Make every token count.
+Find the lowest-cost model mix for every workload.
 
 **Subheadline**  
-Find a more efficient model mix for your workload. Compare real API prices and see what you could save.
+Compare provider prices, caching and batch discounts to calculate a reproducible monthly estimate.
 
 **Primary action**  
-Generate savings report
+Analyze a workload
 
 **Illustrative proof block — mocked**  
 A support team with 100,000 monthly calls, 2,000 input tokens and 500 output tokens per call would spend $1,000 at the catalog’s GPT-4o list rates. Open the example report to inspect each assumption. This example is synthetic.

@@ -155,6 +155,7 @@ function Editor({
           {String(index + 1).padStart(2, "0")}
         </span>
         <h3>Workload {index + 1}</h3>
+        {index === 0 && <span className="example-label">Example workload</span>}
         <div className="line-actions">
           {copy && (
             <button
@@ -239,6 +240,9 @@ function Editor({
           </Select>
         </Field>
       </div>
+      <p className="field-help">
+        Quality sets the minimum model tier: frontier preserves more capable models, balanced allows a cost-effective trade-off, and economy favors the cheapest eligible option.
+      </p>
       <div className="grid2 ranges">
         {(["prefix", "batch"] as const).map((key) => (
           <label key={key}>
@@ -369,6 +373,12 @@ export default function Builder() {
               </button>
             </div>
             {notice && <Notice>{notice}</Notice>}
+            {review && tab === "manual" && (
+              <div className="review-banner" role="alert">
+                <b>Review inferred fields before calculation</b>
+                <span>Amber “Inferred” labels can be edited. Confirm below when the values match your workload.</span>
+              </div>
+            )}
             {tab === "manual" ? (
               <form
                 id="workload"
@@ -556,6 +566,31 @@ export default function Builder() {
         Generating creates a public link with models, volumes, and savings. Your
         description stays out of the report.
       </p>
+      <section className="faq-section" aria-labelledby="faq-title">
+        <div>
+          <div className="eyebrow">COMMON QUESTIONS</div>
+          <h2 id="faq-title">Before you analyze</h2>
+        </div>
+        <div className="faq-list">
+          {[
+            ["Is my data stored?",
+              "The draft stays in this browser. A generated report stores only workload values, model choices and estimates in a public snapshot accessible to anyone with its link."],
+            ["How accurate are the calculations?",
+              "Costs use the dated provider rate card and the same reproducible arithmetic for every report. Actual bills vary with telemetry, reasoning tokens, regional rates and tool fees."],
+            ["What if I do not know my token counts?",
+              "Use provider usage logs for the most accurate values. Otherwise enter a reasonable estimate manually or describe the workload in plain English and review the inferred fields."],
+            ["Could a cheaper model reduce quality?",
+              "Quality tiers set a minimum starting point, not a guarantee. Test the recommended model on representative prompts and your costliest failure cases before migration."],
+            ["Is a Meterline commitment real?",
+              "No. The optional 20% commitment is a clearly labeled hypothetical added after technical savings; it does not imply a purchasable offer or a live contract."],
+          ].map(([question, answer]) => (
+            <details key={question}>
+              <summary>{question}</summary>
+              <p>{answer}</p>
+            </details>
+          ))}
+        </div>
+      </section>
     </main>
   );
 }

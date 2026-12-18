@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import {
+  ArrowRight,
   ArrowUpRight,
   AudioLines,
+  LockKeyhole,
   Menu,
   X,
   CheckCheck,
-  Layers3,
   Fingerprint,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -156,25 +157,28 @@ export function Hero() {
     <section className="hero">
       <div className="hero-copy">
         <div className="eyebrow">
-          <span className="tiny-line" /> LLM COST OPTIMIZER
+          <span className="tiny-line" /> DETERMINISTIC LLM COST ANALYSIS
         </div>
         <h1>
-          Make every token <em>count.</em>
+          Find the lowest-cost model mix for every workload.
         </h1>
         <p>
-          Find a more efficient model mix for your workload.
-          <br className="desktop-break" /> Compare real API prices and see what
-          you could save.
+          Compare provider prices, caching and batch discounts to calculate a reproducible monthly estimate.
         </p>
-        <div className="hero-facts">
-          <span>
-            <Layers3 />6 providers
-          </span>
+        <div className="hero-actions">
+          <a className="hero-primary" href="#workload" onClick={(e) => {
+            e.preventDefault();
+            document.getElementById("workload")?.scrollIntoView({ behavior: "smooth", block: "start" });
+            document.querySelector<HTMLInputElement>("#workload input")?.focus();
+          }}>
+            Analyze a workload <ArrowRight size={16} />
+          </a>
+          <Link href="/example" className="hero-secondary">View example report <ArrowUpRight size={15} /></Link>
+        </div>
+        <div className="hero-facts" aria-label="Product attributes">
+          <span><Fingerprint />No sign-up required</span>
           <i />
-          <span>
-            <Fingerprint />
-            No sign-up needed
-          </span>
+          <span><LockKeyhole />Draft stays in your browser</span>
         </div>
       </div>
       <img

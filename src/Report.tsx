@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import {
   byId,
+  sources,
   tasks,
   qualities,
   tierNames,
@@ -244,6 +245,8 @@ export default function ReportPage({ id }: { id?: string }) {
   const r = report;
   const modelMeta = (modelId: string) => r.models?.[modelId] ?? byId[modelId];
   const annualLabel = r.annual >= 0 ? "Annual savings" : "Annual increase";
+  const savingsPercent =
+    r.current > 0 ? Math.round((r.monthly / r.current) * 100) : 0;
   return (
     <main className="wrap main report">
       <div className="report-head">
@@ -264,10 +267,19 @@ export default function ReportPage({ id }: { id?: string }) {
           className="secondary"
           onClick={async () => {
             try {
-              await navigator.clipboard.writeText(location.href);
-              setCopied(true);
+              if (navigator.share) {
+                await navigator.share({
+                  title: "TokenFold savings report",
+                  text: `This workload could save ${money(r.monthly)} per month.`,
+                  url: location.href,
+                });
+                setCopied(true);
+              } else {
+                await navigator.clipboard.writeText(location.href);
+                setCopied(true);
+              }
             } catch {
-              setShareError(true);
+              if (!(typeof navigator.share === "function")) setShareError(true);
             }
           }}
         >
@@ -291,13 +303,17 @@ export default function ReportPage({ id }: { id?: string }) {
           <strong>{money(r.current)}</strong>
         </div>
         <div>
-          <span>Optimised monthly spend</span>
+          <span>Optimized monthly spend</span>
           <strong>{money(r.optimized)}</strong>
+        </div>
+        <div>
+          <span>Monthly savings</span>
+          <strong>{money(Math.abs(r.monthly))}</strong>
+          <small>{savingsPercent}% of current spend</small>
         </div>
         <div>
           <span>{annualLabel}</span>
           <strong>{money(Math.abs(r.annual))}</strong>
-          <small>{money(Math.abs(r.monthly))} / month</small>
         </div>
       </div>
       <div className="report-grid">
@@ -376,8 +392,8 @@ export default function ReportPage({ id }: { id?: string }) {
             <TrendingDown size={15} /> COST BREAKDOWN
           </div>
           <h2>Savings by lever</h2>
-          <p className="fine">Monthly contribution at each step.</p>
-          {(Object.keys(leverNames) as Lever[]).map((k) => (
+          <p className="fine">Technical monthly contribution. These amounts add to the technical savings.</p>
+          {(["downgrade", "routing", "caching", "batch"] as Lever[]).map((k) => (
             <div className="lever" key={k}>
               <div>
                 <span>{leverNames[k]}</span>
@@ -387,24 +403,47 @@ export default function ReportPage({ id }: { id?: string }) {
                 <i
                   style={{
                     width:
-                      (100 * Math.abs(r.levers[k])) /
-                        Math.max(1, ...Object.values(r.levers).map(Math.abs)) +
-                      "%",
+                      r.current > 0
+                        ? `${Math.min(100, (100 * Math.abs(r.levers[k])) /
+                            Math.max(1, r.levers.downgrade + r.levers.routing + r.levers.caching + r.levers.batch))}%`
+                        : "0%",
                   }}
                 />
               </div>
             </div>
           ))}
+          <div className="commitment-separate">
+            <span>Hypothetical committed capacity</span>
+            <b>{r.committed ? `−${money(r.levers.commitment)}` : `${money(r.commitmentOpportunity)} potential`}</b>
+          </div>
           <p className="fine">
-            Model selection or routing comes first. Cache pricing uses the
-            selected models. Batch savings follow each provider’s discount
-            stacking rules without double-counting. Commitment applies last.
+            Optimization order: model or routing selection, prompt caching,
+            batch processing, then the optional commitment. Non-stacking
+            providers choose the cheaper cache or batch path per deferred pool.
           </p>
           <Link href="/methodology">
             See assumptions <ArrowUpRight size={14} />
           </Link>
         </aside>
       </div>
+      <section className="provenance panel" aria-labelledby="pricing-sources">
+        <div>
+          <div className="eyebrow">PRICING & ASSUMPTIONS</div>
+          <h2 id="pricing-sources">Source snapshot</h2>
+          <p className="fine">
+            Catalog verified {r.catalogVersion ?? checked}. Estimates assume USD,
+            uncached baseline traffic, published text-token rates and the token
+            volumes entered above.
+          </p>
+        </div>
+        <div className="source-list">
+          {[...new Set(Object.values(r.models ?? {}).map((m) => m.provider))].map((provider) => (
+            <a key={provider} href={sources[provider]} target="_blank" rel="noreferrer">
+              {provider} pricing <ArrowUpRight size={13} />
+            </a>
+          ))}
+        </div>
+      </section>
       {id ? (
         standalone ? (
           <div className="panel contact">
