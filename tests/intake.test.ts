@@ -1,11 +1,22 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseIntake } from "../server/intake.ts";
+import { readFileSync } from "node:fs";
+import {
+  intakeModel,
+  outputSchema,
+  parseIntake,
+  prompt,
+} from "../server/intake.ts";
 import { sample } from "../shared/schema.ts";
 const row = { ...sample, inferred: ["input", "output"] };
 test("validated multi-job output preserves inferred and explicit fields", () => {
   const r = parseIntake(
-    JSON.stringify({ lines: [row, { ...row, task: "extract", prefix: 0 }] }),
+    JSON.stringify({
+      lines: [
+        { ...row, inferred: ["input", "output", "input"] },
+        { ...row, task: "extract", prefix: 0 },
+      ],
+    }),
   );
   assert.equal(r.lines.length, 2);
   assert.deepEqual(r.lines[0].inferred, ["input", "output"]);
@@ -33,4 +44,10 @@ test("invalid model, out-of-range counts, extra personal fields and unknown infe
     assert.throws(() =>
       parseIntake(JSON.stringify({ lines: [{ ...row, ...change }] })),
     );
+});
+test("PROMPTS.md stays synchronized with intake model, system prompt, and JSON schema", () => {
+  const doc = readFileSync("PROMPTS.md", "utf8");
+  assert.ok(doc.includes(intakeModel));
+  assert.ok(doc.includes(prompt));
+  assert.ok(doc.includes(JSON.stringify(outputSchema, null, 2)));
 });

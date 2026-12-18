@@ -1,5 +1,19 @@
-import { models, byId, type Model, type Task } from "./catalog.ts";
+import {
+  checked,
+  models,
+  byId,
+  type Model,
+  type Provider,
+  type Task,
+} from "./catalog.ts";
 import { linesSchema, type Line } from "./schema.ts";
+export interface ReportModelMeta {
+  name: string;
+  provider: Provider;
+  input: number;
+  output: number;
+  tradeoff: string;
+}
 
 export const routing: Record<Task, [number, string]> = {
   chat: [0.25, "routine greetings and status lookups"],
@@ -198,8 +212,31 @@ export function calculate(input: Line[], committed = false) {
       lines.reduce((s, l) => s + l.levers[key as Lever], 0),
     ]),
   ) as Record<Lever, number>;
+  const referencedIds = new Set<string>();
+  for (const line of lines) {
+    referencedIds.add(line.line.model);
+    referencedIds.add(line.selected);
+    for (const option of line.options) referencedIds.add(option.model);
+  }
+  const modelMeta = Object.fromEntries(
+    [...referencedIds].map((id) => {
+      const m = byId[id];
+      return [
+        id,
+        {
+          name: m.name,
+          provider: m.provider,
+          input: m.input,
+          output: m.output,
+          tradeoff: m.tradeoff,
+        },
+      ];
+    }),
+  ) as Record<string, ReportModelMeta>;
   return {
     version: 1,
+    catalogVersion: checked,
+    models: modelMeta,
     committed,
     lines,
     current,

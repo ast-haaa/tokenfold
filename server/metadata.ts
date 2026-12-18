@@ -59,3 +59,14 @@ export function reportMetadata(
     .replace(/<title>.*?<\/title>/, () => "<title>" + title + "</title>")
     .replace("<!--report-meta-->", () => tags.join("\n"));
 }
+export function missingReportMetadata(html: string) {
+  return html
+    .replace(
+      /<title>.*?<\/title>/,
+      () => "<title>Report not found | TokenFold</title>",
+    )
+    .replace(
+      "<!--report-meta-->",
+      () => '<meta name="robots" content="noindex">',
+    );
+}

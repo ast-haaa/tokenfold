@@ -34,23 +34,25 @@ npm test
 npm run build
 ~~~
 
-For a production Node service, supply DATABASE_URL or set DATA_DIR to a persistent volume, then run `npm start`. Set PUBLIC_ORIGIN to the public HTTPS origin so emails and crawler metadata use the correct hostname.
+For a production Node service, supply `DATABASE_URL` (recommended managed PostgreSQL) or set `DATA_DIR` to a persistent volume, then run `npm start`. Set `PUBLIC_ORIGIN` to the public HTTPS origin so emails and crawler metadata use the correct hostname.
 
 | Setting | Purpose |
 | --- | --- |
-| PORT, PUBLIC_ORIGIN | Node listener port and canonical origin. |
-| DATA_DIR | Persistent PGlite directory for a single Node instance. |
-| DATABASE_URL | Optional operator-managed PostgreSQL in the Node deployment. |
-| OPENAI_API_KEY | Dedicated server-side key enabling structured intake. |
-| RESEND_API_KEY, EMAIL_FROM | Transactional mail and a verified sender address. |
-| TRUST_PROXY_HOPS | Trusted reverse proxy count for Node IP limits. Defaults to 0. |
-| VITE_STANDALONE | Build flag for the public browser-only calculator. |
+| `PORT`, `PUBLIC_ORIGIN` | Node listener port and canonical origin for links, emails, and Open Graph tags. |
+| `DATABASE_URL` | Managed PostgreSQL connection string for production (`pg.Pool`). |
+| `DATA_DIR` | Persistent embedded PostgreSQL (`PGlite`) directory when `DATABASE_URL` is unset. |
+| `OPENAI_API_KEY` | Dedicated server-side key enabling structured intake (`gpt-5.4-mini-2026-03-17`). |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Transactional mail API key and verified sender domain address (`Name <user@domain>`). |
+| `TRUST_PROXY_HOPS` | Trusted reverse proxy count for Node IP rate limiting. Defaults to `0`. |
+| `VITE_STANDALONE` | Build flag (`1`) for the stateless browser-only GitHub Pages calculator. |
 
-### Deploy with Cloudflare Workers and D1
+### Integrations, credentials, and email domain setup
 
-Run `npm ci`, `npm run build`, `npx wrangler login` and `npx wrangler deploy`. Wrangler provisions the D1 binding named DB. The Worker creates its three tables on first use. Upload integration secrets with `npx wrangler secret put OPENAI_API_KEY`, `npx wrangler secret put RESEND_API_KEY` and `npx wrangler secret put EMAIL_FROM`. The Worker uses its D1 binding directly. No PostgreSQL connection string goes to Cloudflare.
+1. **PostgreSQL persistence (single production path):** Deploy with `render.yaml` (or any Node 22.18+ host with `DATABASE_URL`). `server/db.ts` runs idempotent schema migrations (`reports`, `leads`, `quotas`) on startup. The expired Phase-1 Cloudflare Worker/D1 adapter was retired to maintain a single PostgreSQL backend; GitHub Pages remains a static browser-only calculator.
+2. **OpenAI plain-English intake:** Set `OPENAI_API_KEY` server-side. Without it, `/api/intake` returns HTTP `503` and users fall back to the manual builder. The server enforces a `$5.00` UTC daily cap with atomic worst-case microdollar reservation and post-usage reconciliation.
+3. **Resend transactional email:** Create a Resend API key (`RESEND_API_KEY`), add and verify your sending domain in Resend (publish the required SPF and DKIM DNS records), and set `EMAIL_FROM` to an address on that verified domain (for example, `TokenFold <reports@your-verified-domain.example>`). Without both `RESEND_API_KEY` and a valid `EMAIL_FROM`, leads still save privately to PostgreSQL while the UI clearly notifies the user that email delivery is disabled (never faking delivery).
 
-For a Node deployment, render.yaml describes the service and database. Review the selected Render plans before provisioning. GitHub Pages uses the included workflow and the repository’s Pages source set to GitHub Actions.
+GitHub Pages uses `.github/workflows/pages.yml` with the repository’s Pages source set to GitHub Actions.
 
 ## Decisions
 

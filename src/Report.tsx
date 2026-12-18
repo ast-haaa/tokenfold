@@ -44,8 +44,9 @@ function Contact({ id, report }: { id: string; report: Snapshot }) {
   const [open, setOpen] = useState(false),
     [msg, setMsg] = useState(""),
     [busy, setBusy] = useState(false);
-  const low = report.monthly < 50,
-    high = report.monthly > 1000;
+  const technicalMonthly = report.monthly - report.levers.commitment;
+  const low = technicalMonthly < 50,
+    high = technicalMonthly > 1000;
   const [intent, setIntent] = useState("report");
   return (
     <section className="contact panel">
@@ -55,20 +56,22 @@ function Contact({ id, report }: { id: string; report: Snapshot }) {
         </div>
         <h2>
           {low
-            ? "A lean setup already."
+            ? report.monthly <= 0
+              ? "Already optimized at this quality floor."
+              : "A lean setup already."
             : high
               ? "Put your savings to work."
               : "Save your cost report."}
         </h2>
         <p>
           {low
-            ? "There is little room to cut spend. Get a note when prices drop for this stack."
+            ? "There is little room to cut spend without relaxing quality. Get a note when model prices drop for this stack."
             : high
-              ? "Request a call with Meterline about routing and committed capacity."
+              ? "Request a demo Meterline consultation about routing and committed capacity (demonstration flow — no live booking calendar)."
               : "Get a copy of this estimate in your inbox."}
         </p>
         <p className="fine">
-          A 20% Meterline commitment{" "}
+          A fictional 20% Meterline commitment{" "}
           {report.committed ? "accounts for" : "could save another"}{" "}
           {money(report.commitmentOpportunity)}/month.
         </p>
@@ -83,7 +86,7 @@ function Contact({ id, report }: { id: string; report: Snapshot }) {
             }}
           >
             {high
-              ? "Request a Meterline call"
+              ? "Request demo consultation"
               : low
                 ? "Notify me of price drops"
                 : "Email my report"}
@@ -115,9 +118,10 @@ function Contact({ id, report }: { id: string; report: Snapshot }) {
                 message?: string;
               }>("/api/leads", { ...values, intent, reportId: id });
               setMsg(
-                result.delivered
-                  ? "Email accepted for delivery. Check your inbox for the report."
-                  : result.message || "Saved.",
+                result.message ||
+                  (result.delivered
+                    ? "Email accepted for delivery. Check your inbox for the report."
+                    : "Saved."),
               );
             } catch (e) {
               setMsg((e as Error).message);
@@ -171,7 +175,7 @@ function Contact({ id, report }: { id: string; report: Snapshot }) {
             {busy
               ? "Saving…"
               : intent === "call"
-                ? "Request call and email report"
+                ? "Request demo consultation & email report"
                 : intent === "alerts"
                   ? "Subscribe and email report"
                   : "Send report"}
@@ -182,7 +186,7 @@ function Contact({ id, report }: { id: string; report: Snapshot }) {
             {intent === "alerts"
               ? "You are opting in to price-drop updates."
               : intent === "call"
-                ? "Meterline can contact you about this workload."
+                ? "Demonstration flow: Meterline is fictional here, so no live calendar call is booked."
                 : ""}
           </p>
           {msg && <Notice>{msg}</Notice>}
@@ -238,6 +242,7 @@ export default function ReportPage({ id }: { id?: string }) {
       </main>
     );
   const r = report;
+  const modelMeta = (modelId: string) => r.models?.[modelId] ?? byId[modelId];
   const annualLabel = r.annual >= 0 ? "Annual savings" : "Annual increase";
   return (
     <main className="wrap main report">
@@ -252,7 +257,7 @@ export default function ReportPage({ id }: { id?: string }) {
           </h1>
           <p>
             {r.lines.length} workload {r.lines.length === 1 ? "line" : "lines"}{" "}
-            · USD · Prices checked {checked}
+            · USD · Prices checked {r.catalogVersion ?? checked}
           </p>
         </div>
         <button
@@ -317,22 +322,22 @@ export default function ReportPage({ id }: { id?: string }) {
               </p>
               <div className="model-change">
                 <span>
-                  {byId[l.line.model]?.name ?? l.line.model}
+                  {modelMeta(l.line.model)?.name ?? l.line.model}
                   <small>{money(l.current)}/mo</small>
                 </span>
                 <ArrowRight size={18} />
                 <span>
                   {l.share ? Math.round(l.share * 100) + "% to " : ""}
-                  {byId[l.selected]?.name ?? l.selected}
+                  {modelMeta(l.selected)?.name ?? l.selected}
                   <small>{money(l.optimized)}/mo</small>
                 </span>
               </div>
               <p>
                 {l.share
-                  ? `Route ${Math.round(l.share * 100)}% of traffic covering ${routing[l.line.task][1]} to ${byId[l.selected]?.name ?? l.selected}. Keep the remaining requests on ${byId[l.line.model]?.name ?? l.line.model}.`
+                  ? `Route ${Math.round(l.share * 100)}% of traffic covering ${routing[l.line.task][1]} to ${modelMeta(l.selected)?.name ?? l.selected}. Keep the remaining requests on ${modelMeta(l.line.model)?.name ?? l.line.model}.`
                   : l.selected === l.line.model
                     ? "The current model has the lowest estimated cost at this task’s quality floor."
-                    : (byId[l.selected]?.name ?? l.selected) +
+                    : (modelMeta(l.selected)?.name ?? l.selected) +
                       " has the lowest estimated monthly cost among models meeting this task’s quality floor."}
               </p>
               <b className="saving">
@@ -345,7 +350,7 @@ export default function ReportPage({ id }: { id?: string }) {
                   <ChevronDown size={14} />
                 </summary>
                 {l.options.map((o) => {
-                  const candidate = byId[o.model];
+                  const candidate = modelMeta(o.model);
                   return (
                     <div className="option" key={o.model}>
                       <div>

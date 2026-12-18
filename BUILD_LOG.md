@@ -20,11 +20,11 @@ The six-day window starts with the first actual commit on December 16, 2026. Hou
 
 ## Day 3 — 2026-12-18
 
-**Hours worked:** Pending  
-**Shipped today:** Pending dated work.  
-**Learned:** Pending.  
-**Stuck on:** Pending.  
-**Tomorrow:** Pending.
+**Hours worked:** Assistant-assisted Phase 2 backend integration session (exact elapsed time unmeasured)  
+**Shipped today:** Consolidated production persistence onto Node + PostgreSQL (`pg.Pool` via `DATABASE_URL` with `PGlite` local fallback), retired the duplicate Cloudflare Worker/D1 backend, strengthened idempotent migrations (`version`, `ON DELETE CASCADE`, `CHECK` constraints, `email_error`, indexes) and graceful DB shutdown, added self-contained `catalogVersion` and referenced model metadata to report snapshots, completed the accessible HTML+text Resend email template with provider-ID acceptance checks, clarified the fictional Meterline demonstration consultation flow and technical-savings threshold in lead capture, hardened intake prompt ambiguity/injection rules and `PROMPTS.md` synchronization, extracted `server/app.ts` with DB-backed `/health` and `404 noindex` SSR metadata, and expanded automated backend/SSR/email tests to 25 cases.  
+**Learned:** Consolidating on one PostgreSQL backend eliminates dual-dialect DDL friction (`ALTER TABLE ... ADD COLUMN IF NOT EXISTS`, `CHECK`, `jsonb`), and storing referenced model metadata on each report snapshot prevents future catalog changes from corrupting historical shared reports.  
+**Stuck on:** Live `OPENAI_API_KEY`, `RESEND_API_KEY`, verified `EMAIL_FROM` domain DNS, persistent production hosting (`DATABASE_URL`), and 3 real customer interviews remain external blockers.  
+**Tomorrow:** Provision PostgreSQL + Node hosting (`render.yaml`), configure OpenAI and verified Resend secrets, and conduct customer discovery interviews.
 
 ## Day 4 — 2026-12-19
 

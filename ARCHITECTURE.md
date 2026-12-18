@@ -1,13 +1,13 @@
 # Architecture
 
-TokenFold’s React workload editor and deterministic TypeScript cost engine run in three environments. The full-stack Node service uses PostgreSQL. The Cloudflare Worker serves the same HTTP API with a native D1 binding. GitHub Pages runs the calculator in the browser and encodes reviewed inputs in share links.
+TokenFold’s React workload editor and deterministic TypeScript cost engine run in a single full-stack Node + PostgreSQL service (`server/index.ts` + `server/db.ts`), plus the stateless browser-only GitHub Pages build (`VITE_STANDALONE=1`). Production Node instances connect to managed PostgreSQL via `DATABASE_URL` (`pg.Pool`) while local development and integration tests run zero-config embedded PostgreSQL (`PGlite`).
 
 ~~~mermaid
 flowchart LR
   Visitor --> Editor[React workload editor]
   Editor --> Draft[Local browser draft]
   Editor -->|optional description| Intake[Intake endpoint]
-  Intake -->|reserve daily allowance| DB[(D1 or PostgreSQL)]
+  Intake -->|reserve daily allowance| DB[(PostgreSQL)]
   Intake -->|bounded structured request| AI[OpenAI]
   AI --> Validator[Zod validation]
   Validator --> Review[Editable inferred fields]
@@ -21,9 +21,9 @@ flowchart LR
 
 ## Data flow and stack
 
-TypeScript keeps model IDs, supported tasks, rate categories and workload fields consistent across browser and server. React manages repeated lines and editable inferred fields. Vite produces ordinary static files and self-hosted fonts. Express handles HTTP requests in Node and through Cloudflare’s Node HTTP bridge. Local development defaults to disk-backed PGlite, an embedded PostgreSQL build. Teams can supply a PostgreSQL URL or use a D1 binding.
+TypeScript keeps model IDs, supported tasks, rate categories and workload fields consistent across browser and server. React manages repeated lines and editable inferred fields. Vite produces ordinary static files and self-hosted fonts. Express (`server/app.ts`) serves the API, static assets, and SSR metadata routes in Node. Local development defaults to disk-backed `PGlite`, while production uses `pg.Pool` via `DATABASE_URL` with idempotent schema migrations (`reports`, `leads`, `quotas`). The temporary Phase-1 Cloudflare Worker/D1 adapter was retired in favor of maintaining one reliable PostgreSQL persistence path.
 
-The intake endpoint sends a bounded description and structured-output schema to a pinned model. The server validates the response before returning suggested lines. Costs stay paused until the visitor confirms the extracted fields. The report API accepts only the structured workload and commitment flag. Each stored report gets a random UUID. The public reader fetches its snapshot without joining the leads table. Crawlers receive server-rendered Open Graph and Twitter metadata together with a generated 1200×630 PNG.
+The intake endpoint sends a bounded description and structured-output schema to a pinned model. The server validates the response before returning suggested lines and deduplicates inferred field badges. Costs stay paused until the visitor confirms the extracted fields. The report API accepts only the structured workload and commitment flag, generating a self-contained versioned snapshot (`version`, `catalogVersion`, and referenced model metadata) under a random UUID. The public reader fetches its snapshot without joining the leads table. Crawlers receive server-rendered Open Graph and Twitter metadata together with a generated 1200×630 PNG without requiring client-side JavaScript.
 
 ## Cost attribution
 
@@ -37,7 +37,7 @@ Apply caching and batch pricing cleanly per traffic pool without double-counting
 
 Intake accepts 2,000 description characters inside a 20 KB JSON body. Before budget reservation or transmission, serialised upstream requests must fit within 16,000 UTF-8 bytes. Using byte-length as a conservative BPE token upper bound plus 4,000 framing tokens (`<= 20,000` input tokens) and `max_completion_tokens=1,600` (`reasoning_effort=none`) bounds worst-case cost at $0.0222 (`22,200` microdollars) per request at $0.75/$4.50 per million. An atomic SQL upsert reserves worst-case microdollars against a $5.00 (`5,000,000` microdollars) UTC daily cap before calling OpenAI. When OpenAI returns valid `usage`, the server atomically reconciles the reservation to actual token spend; timeouts, errors, or missing `usage` retain the full worst-case charge conservatively. [Model pricing](https://developers.openai.com/api/docs/models/gpt-5.4-mini)
 
-Intake and leads each allow five requests per IP per hour. Report creation allows 60. Email delivery allows three attempts per destination per day. Cloudflare supplies the originating IP. Direct Node trusts socket peers unless configured for a known proxy. An hourly hash identifies the IP bucket. A conditional SQL upsert enforces the limit across concurrent requests. The schema limits individual private fields. A unique lead key and a Resend idempotency key protect retries. Intake has a 15-second timeout and email a 10-second timeout. Budget exhaustion and provider errors return the visitor to the manual form.
+Intake and leads each allow five requests per IP per hour. Report creation allows 60. Email delivery allows three attempts per destination per day. Direct Node trusts socket peers unless `TRUST_PROXY_HOPS` is configured for a known reverse proxy. An hourly SHA-256 hash identifies the IP bucket. A conditional SQL upsert enforces the limit across concurrent requests. The schema limits individual private fields and checks lead intent values. A unique `(report_id, email, intent)` constraint and a Resend `Idempotency-Key` protect retries, while Resend acceptance is verified from the returned email ID before marking `emailed=true`. Intake has a 15-second timeout and email a 10-second timeout. Budget exhaustion and provider errors return the visitor to the manual form.
 
 ## At 10,000 reports a day
 

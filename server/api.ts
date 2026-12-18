@@ -13,6 +13,7 @@ import {
   type Database,
 } from "./storage.ts";
 import { socialCard } from "./social.ts";
+import { buildReportEmail, emailConfig, sendResendEmail } from "./email.ts";
 
 const uuid = z.string().uuid();
 const leadSchema = z
@@ -128,10 +129,10 @@ export function api(
       .parse(req.body);
     const snapshot = calculate(lines, committed);
     const id = randomUUID();
-    await db.query("INSERT INTO reports(id,snapshot) VALUES($1,$2)", [
-      id,
-      JSON.stringify(snapshot),
-    ]);
+    await db.query(
+      "INSERT INTO reports(id,version,snapshot) VALUES($1,$2,$3)",
+      [id, snapshot.version, JSON.stringify(snapshot)],
+    );
     res.status(201).json({ id, report: snapshot });
   });
   router.get("/reports/:id", async (req, res) => {
@@ -160,17 +161,22 @@ export function api(
       res.status(404).json({ error: "This report does not exist." });
       return;
     }
-    const { rows } = await db.query<{ id: string; emailed: boolean | number }>(
+    const { rows } = await db.query<{ id: string; emailed: boolean }>(
       `INSERT INTO leads(id,report_id,email,company,role,band,intent) VALUES($1,$2,$3,$4,$5,$6,$7)
-      ON CONFLICT(report_id,email,intent) DO UPDATE SET company=excluded.company,role=excluded.role,band=excluded.band RETURNING id,emailed`,
+      ON CONFLICT(report_id,email,intent) DO UPDATE SET company=excluded.company,role=excluded.role,band=excluded.band,updated_at=now() RETURNING id,emailed`,
       [randomUUID(), l.reportId, l.email, l.company, l.role, l.band, l.intent],
     );
     const lead = rows[0];
-    if (lead.emailed === true || lead.emailed === 1) {
-      res.json({ delivered: true });
+    if (lead.emailed) {
+      res.json({
+        delivered: true,
+        alreadySent: true,
+        message: "This report was already sent to your inbox.",
+      });
       return;
     }
-    if (!process.env.RESEND_API_KEY || !process.env.EMAIL_FROM) {
+    const mail = emailConfig();
+    if (!mail) {
       res.json({
         delivered: false,
         message:
@@ -179,44 +185,48 @@ export function api(
       return;
     }
     const recipient = createHash("sha256").update(l.email).digest("hex");
-    if (
-      !(await reserve(
-        db,
-        "recipient-" + recipient,
-        Math.floor(Date.now() / 86400000),
-        3,
-      ))
-    ) {
+    if (!(await reserve(db, "recipient-" + recipient, budgetPeriod(), 3))) {
       res.status(429).json({
         error:
           "Saved. The daily email limit for this address has been reached.",
       });
       return;
     }
+    const requestOrigin = typeof origin === "string" ? origin : origin(req);
+    const emailPayload = buildReportEmail({
+      report,
+      reportId: l.reportId,
+      origin: requestOrigin,
+      intent: l.intent,
+    });
     try {
-      const email = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: "Bearer " + process.env.RESEND_API_KEY,
-          "Content-Type": "application/json",
-          "Idempotency-Key": "report-" + lead.id,
-        },
-        body: JSON.stringify({
-          from: process.env.EMAIL_FROM,
-          to: [l.email],
-          subject: "Your TokenFold cost report",
-          text:
-            "Here is your TokenFold report, with your workload estimates and model comparison.\n\n" +
-            (typeof origin === "string" ? origin : origin(req)) +
-            "/r/" +
-            l.reportId,
-        }),
-        signal: AbortSignal.timeout(10000),
+      await sendResendEmail({
+        key: mail.key,
+        from: mail.from,
+        to: l.email,
+        idempotencyKey: "report-" + lead.id,
+        subject: emailPayload.subject,
+        html: emailPayload.html,
+        text: emailPayload.text,
       });
-      if (!email.ok) throw new Error("Email rejected");
-      await db.query("UPDATE leads SET emailed=true WHERE id=$1", [lead.id]);
-      res.json({ delivered: true });
-    } catch {
+      await db.query(
+        "UPDATE leads SET emailed=true,email_error=NULL,updated_at=now() WHERE id=$1",
+        [lead.id],
+      );
+      res.json({
+        delivered: true,
+        message:
+          "Email accepted for delivery. Check your inbox for the report.",
+      });
+    } catch (err) {
+      const reason =
+        err instanceof Error ? err.message.slice(0, 200) : "Delivery failed";
+      await db
+        .query("UPDATE leads SET email_error=$2,updated_at=now() WHERE id=$1", [
+          lead.id,
+          reason,
+        ])
+        .catch(() => {});
       res.status(503).json({
         error:
           "Your details were saved, but delivery failed. Copy the report link or try again.",

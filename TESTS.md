@@ -1,6 +1,6 @@
 # Verification
 
-Run `npm ci` and `npm test`. The 22 tests use Node’s test runner via tsx. PostgreSQL integration tests start isolated in-memory PGlite instances and require no API keys.
+Run `npm ci` and `npm test`. The 25 tests use Node’s test runner via tsx. PostgreSQL integration tests start isolated in-memory PGlite instances and require no API keys.
 
 | File | Automated case |
 | --- | --- |
@@ -16,15 +16,18 @@ Run `npm ci` and `npm test`. The 22 tests use Node’s test runner via tsx. Post
 | tests/engine.test.ts | Commitment applies once after technical levers across multiple lines. |
 | tests/engine.test.ts | Three candidates meet the task floor and rank by effective monthly cost. |
 | tests/engine.test.ts | Zero token counts, extreme workloads, single-request routing guard, and invalid inputs behave safely or fail closed. |
-| tests/intake.test.ts | Valid multi-job extraction preserves inference flags and explicit zeros. |
+| tests/intake.test.ts | Valid multi-job extraction preserves inference flags, deduplicates inferred entries, and preserves explicit zeros. |
 | tests/intake.test.ts | Malformed, empty and oversized response shapes fail parsing. |
 | tests/intake.test.ts | Unknown model, wrong type, out-of-range values, private extra field and incorrect inference key are rejected. |
+| tests/intake.test.ts | `PROMPTS.md` remains synchronized with the live intake model, system prompt, and JSON schema. |
 | tests/providers.test.ts | A mocked two-job OpenAI response exercises the exact schema, bounded token request, and separate inferred-field lists. |
 | tests/providers.test.ts | Refused, truncated, malformed and timed-out provider responses fail extraction. |
 | tests/providers.test.ts | Intake preparation bounds worst-case microdollar cost and usage calculation reconciles actual tokens conservatively. |
 | tests/api.test.ts | Atomic $5.00 daily microdollar budget prevents overshoot under concurrent reservations and reconciles downward cleanly. |
 | tests/api.test.ts | HTTP intake reconciles actual usage, retains uncertain failure reservations, enforces concurrent $5.00 cap, and keeps manual reports working when capped. |
 | tests/api.test.ts | Metadata tag generation escapes HTML and preserves dollar signs during string replacement. |
+| tests/api.test.ts | Resend email delivery verifies provider acceptance IDs, builds HTML/text report links, avoids fake delivery on missing/invalid config or errors, skips duplicate resends, enforces lead IP rate limits, and preserves report privacy. |
+| tests/api.test.ts | SSR routes (`/r/:id`, `/library`, `/methodology`, `/example`, `/health`) serve Open Graph/Twitter tags without JS, mark missing reports `404 noindex`, and upgrade Phase-1 PostgreSQL schemas idempotently. |
 | tests/api.test.ts | Report creation, duplicate lead handling, private lead isolation, PNG signature, manual fallback and IP limits run over HTTP against a real database. |
 
 ## Browser and deployment checks

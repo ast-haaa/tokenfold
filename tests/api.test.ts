@@ -4,7 +4,9 @@ import express from "express";
 import { PGlite } from "@electric-sql/pglite";
 import type { AddressInfo } from "node:net";
 import { api } from "../server/api.ts";
+import { createApp } from "../server/app.ts";
 import { migrate } from "../server/db.ts";
+import { buildReportEmail } from "../server/email.ts";
 import { reportMetadata } from "../server/metadata.ts";
 import {
   budgetPeriod,
@@ -238,6 +240,316 @@ test("metadata escapes HTML and preserves dollar amounts", () => {
   );
   assert.doesNotMatch(rendered, /<script>/);
   assert.match(rendered, /\$\d[\d,]* in potential annual/);
+});
+test("Resend email delivery handles success, idempotent duplicate skip, provider failure, and invalid config", async () => {
+  const db = new PGlite();
+  await migrate(db);
+  const app = express();
+  app.set("trust proxy", 1);
+  app.use("/api", api(db, "https://tokenfold.example"));
+  const server = app.listen(0, "127.0.0.1");
+  await new Promise<void>((ok) => server.once("listening", ok));
+  const origin = "http://127.0.0.1:" + (server.address() as AddressInfo).port;
+  const originalFetch = globalThis.fetch;
+  const savedEnv = [process.env.RESEND_API_KEY, process.env.EMAIL_FROM];
+  let resendCalls = 0;
+  let resendMode: "ok" | "reject" | "missing_id" = "ok";
+  const resendBodies: Array<{ html?: string; text?: string }> = [];
+  globalThis.fetch = async (input, init) => {
+    const url =
+      typeof input === "string"
+        ? input
+        : input instanceof URL
+          ? input.href
+          : input.url;
+    if (url.startsWith(origin)) return originalFetch(input, init);
+    assert.equal(url, "https://api.resend.com/emails");
+    resendCalls++;
+    resendBodies.push(
+      JSON.parse(String(init?.body)) as { html?: string; text?: string },
+    );
+    if (resendMode === "reject")
+      return new Response("bad gateway", { status: 502 });
+    if (resendMode === "missing_id") return Response.json({ ok: true });
+    return Response.json({ id: "re_test_123" });
+  };
+  try {
+    const created = await originalFetch(origin + "/api/reports", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ lines: [sample] }),
+    });
+    assert.equal(created.status, 201);
+    const { id, report } = (await created.json()) as {
+      id: string;
+      report: ReturnType<typeof calculate>;
+    };
+    assert.ok(report.catalogVersion);
+    assert.ok(report.models?.[sample.model]);
+
+    // Invalid lead inputs fail validation
+    for (const badLead of [
+      { reportId: id, email: "not-an-email", intent: "report" },
+      { reportId: id, email: "a@example.com", intent: "invalid" },
+      { reportId: id, email: "a@example.com", intent: "alerts", band: "100k" },
+      {
+        reportId: "00000000-0000-4000-8000-000000000999",
+        email: "a@example.com",
+        intent: "report",
+      },
+    ]) {
+      const res = await originalFetch(origin + "/api/leads", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-forwarded-for": "10.0.2.1",
+        },
+        body: JSON.stringify(badLead),
+      });
+      assert.ok(res.status === 400 || res.status === 404);
+    }
+
+    // Invalid EMAIL_FROM prevents pretending delivery
+    process.env.RESEND_API_KEY = "re_test_key";
+    process.env.EMAIL_FROM = "not-a-sender";
+    const badFromRes = await originalFetch(origin + "/api/leads", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-forwarded-for": "10.0.2.2",
+      },
+      body: JSON.stringify({
+        reportId: id,
+        email: "alerts@example.com",
+        intent: "alerts",
+      }),
+    });
+    assert.equal(badFromRes.status, 200);
+    assert.equal(
+      ((await badFromRes.json()) as { delivered: boolean }).delivered,
+      false,
+    );
+    assert.equal(resendCalls, 0);
+
+    // Valid Resend credentials + provider error returns 503 and leaves emailed=false
+    process.env.EMAIL_FROM = "TokenFold <reports@example.com>";
+    resendMode = "reject";
+    const failMail = await originalFetch(origin + "/api/leads", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-forwarded-for": "10.0.2.3",
+      },
+      body: JSON.stringify({
+        reportId: id,
+        email: "founder@example.com",
+        company: "Acme AI",
+        role: "CTO",
+        band: "$1k–$10k",
+        intent: "call",
+      }),
+    });
+    assert.equal(failMail.status, 503);
+    const savedFailRow = (
+      await db.query<{ emailed: boolean; email_error: string }>(
+        "SELECT emailed, email_error FROM leads WHERE email=$1",
+        ["founder@example.com"],
+      )
+    ).rows[0];
+    assert.equal(savedFailRow.emailed, false);
+    assert.match(savedFailRow.email_error, /502/);
+
+    // Response missing Resend id also fails conservatively without marking emailed=true
+    resendMode = "missing_id";
+    const missingIdRes = await originalFetch(origin + "/api/leads", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-forwarded-for": "10.0.2.3",
+      },
+      body: JSON.stringify({
+        reportId: id,
+        email: "founder@example.com",
+        intent: "call",
+      }),
+    });
+    assert.equal(missingIdRes.status, 503);
+
+    // Retry succeeds when Resend accepts with an id; includes HTML + text report URL
+    resendMode = "ok";
+    const okMail = await originalFetch(origin + "/api/leads", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-forwarded-for": "10.0.2.3",
+      },
+      body: JSON.stringify({
+        reportId: id,
+        email: "founder@example.com",
+        company: "Acme AI",
+        role: "CTO",
+        band: "$1k–$10k",
+        intent: "call",
+      }),
+    });
+    assert.equal(okMail.status, 200);
+    assert.equal(
+      ((await okMail.json()) as { delivered: boolean }).delivered,
+      true,
+    );
+    const lastResendBody = resendBodies.at(-1);
+    assert.ok(
+      String(lastResendBody?.html).includes(
+        "https://tokenfold.example/r/" + id,
+      ),
+    );
+    assert.ok(
+      String(lastResendBody?.text).includes(
+        "https://tokenfold.example/r/" + id,
+      ),
+    );
+    assert.match(String(lastResendBody?.text), /fictional in this demo/i);
+
+    // Duplicate submission does not resend a second email
+    const callsBeforeDup = resendCalls;
+    const dupMail = await originalFetch(origin + "/api/leads", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-forwarded-for": "10.0.2.3",
+      },
+      body: JSON.stringify({
+        reportId: id,
+        email: "founder@example.com",
+        intent: "call",
+      }),
+    });
+    assert.equal(dupMail.status, 200);
+    assert.equal(resendCalls, callsBeforeDup);
+
+    // Lead hourly IP rate limit (5 requests/hr per IP) enforces 429 on 6th request
+    const rlIp = "10.0.2.99";
+    for (let i = 0; i < 5; i++) {
+      const r = await originalFetch(origin + "/api/leads", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-forwarded-for": rlIp,
+        },
+        body: JSON.stringify({
+          reportId: id,
+          email: `user${i}@example.com`,
+          intent: "report",
+        }),
+      });
+      assert.equal(r.status, 200);
+    }
+    const blockedLead = await originalFetch(origin + "/api/leads", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-forwarded-for": rlIp },
+      body: JSON.stringify({
+        reportId: id,
+        email: "user6@example.com",
+        intent: "report",
+      }),
+    });
+    assert.equal(blockedLead.status, 429);
+
+    // Public report API still excludes private lead data
+    const publicJson = await (
+      await originalFetch(origin + "/api/reports/" + id)
+    ).text();
+    assert.doesNotMatch(publicJson, /founder@example\.com|Acme AI|CTO/);
+
+    // Email builder renders clean negative/zero savings safely
+    const zeroEmail = buildReportEmail({
+      report: calculate([
+        {
+          ...sample,
+          model: "ministral-3b",
+          quality: "economy",
+          prefix: 0,
+          batch: 0,
+        },
+      ]),
+      reportId: id,
+      origin: "https://tokenfold.example",
+      intent: "alerts",
+    });
+    assert.match(zeroEmail.text, /\$0 estimated annual savings/);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (savedEnv[0] === undefined) delete process.env.RESEND_API_KEY;
+    else process.env.RESEND_API_KEY = savedEnv[0];
+    if (savedEnv[1] === undefined) delete process.env.EMAIL_FROM;
+    else process.env.EMAIL_FROM = savedEnv[1];
+    await new Promise<void>((ok) => server.close(() => ok()));
+    await db.close();
+  }
+});
+test("SSR routes serve Open Graph and Twitter metadata without JS, handle 404s, and upgrade Phase-1 schemas", async () => {
+  const db = new PGlite();
+  try {
+    // Simulate a Phase-1 database schema before Phase-2 columns existed
+    await db.query(
+      "CREATE TABLE reports (id uuid PRIMARY KEY, snapshot jsonb NOT NULL, created_at timestamptz DEFAULT now())",
+    );
+    await db.query(
+      "CREATE TABLE leads (id uuid PRIMARY KEY, report_id uuid REFERENCES reports(id), email text NOT NULL, company text, role text, band text, intent text NOT NULL, emailed boolean DEFAULT false, created_at timestamptz DEFAULT now(), UNIQUE(report_id,email,intent))",
+    );
+    await db.query(
+      "CREATE TABLE quotas (bucket text NOT NULL, period bigint NOT NULL, used integer NOT NULL, PRIMARY KEY(bucket,period))",
+    );
+    await migrate(db);
+
+    const app = createApp({
+      db,
+      origin: "https://tokenfold.example",
+      root: ".",
+      production: false,
+    });
+    const server = app.listen(0, "127.0.0.1");
+    await new Promise<void>((ok) => server.once("listening", ok));
+    const origin = "http://127.0.0.1:" + (server.address() as AddressInfo).port;
+    try {
+      const health = await fetch(origin + "/health");
+      assert.equal(health.status, 200);
+      assert.deepEqual(await health.json(), { ok: true });
+
+      const created = await fetch(origin + "/api/reports", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lines: [sample] }),
+      });
+      assert.equal(created.status, 201);
+      const { id } = (await created.json()) as { id: string };
+
+      const ssr = await fetch(origin + "/r/" + id);
+      assert.equal(ssr.status, 200);
+      assert.equal(ssr.headers.get("x-frame-options"), "DENY");
+      const html = await ssr.text();
+      assert.match(html, /property="og:title"/);
+      assert.match(html, /property="og:image"/);
+      assert.match(html, /name="twitter:card" content="summary_large_image"/);
+      assert.ok(html.includes(`https://tokenfold.example/r/${id}`));
+      assert.ok(html.includes(`https://tokenfold.example/api/cards/${id}.png`));
+
+      const missing = await fetch(
+        origin + "/r/00000000-0000-4000-8000-000000000999",
+      );
+      assert.equal(missing.status, 404);
+      assert.match(await missing.text(), /name="robots" content="noindex"/);
+
+      for (const route of ["/", "/library", "/methodology", "/example"]) {
+        const res = await fetch(origin + route);
+        assert.equal(res.status, 200);
+      }
+    } finally {
+      await new Promise<void>((ok) => server.close(() => ok()));
+    }
+  } finally {
+    await db.close();
+  }
 });
 test("report creation, private lead capture, public read, PNG and disabled intake", async () => {
   const db = new PGlite();

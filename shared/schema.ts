@@ -30,7 +30,14 @@ export const linesSchema = z.array(lineSchema).min(1).max(8);
 export const intakeSchema = z
   .object({
     lines: z
-      .array(lineSchema.extend({ inferred: z.array(z.enum(fields)).max(8) }))
+      .array(
+        lineSchema.extend({
+          inferred: z
+            .array(z.enum(fields))
+            .max(8)
+            .transform((items) => Array.from(new Set(items))),
+        }),
+      )
       .min(1)
       .max(8),
   })
