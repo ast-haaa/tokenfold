@@ -8,7 +8,7 @@ Run `npm ci` and `npm test`. The 25 tests use Node’s test runner via tsx. Post
 | tests/engine.test.ts | Repeated-prefix reads and cold writes use the selected model’s separate rates. |
 | tests/engine.test.ts | Short prefixes and a single cold request earn zero cache savings. |
 | tests/engine.test.ts | Batch and caching follow provider stacking rules without double-counting (OpenAI non-stacking, Anthropic multiplicative stacking, Gemini 3.5 Flash-Lite standard-read floor). |
-| tests/engine.test.ts | OpenAI 128-token blocks, Mistral Small 4 / Ministral 3B / Qwen3.5 9B uncached rates, and DeepSeek non-batch behavior match verified provider docs. |
+| tests/engine.test.ts | OpenAI 128-token blocks, Mistral Small 4 / Ministral 3B / Qwen3.5 9B uncached rates, and DeepSeek non-batch behavior match the repository pricing snapshot. |
 | tests/engine.test.ts | Replaced models earn no discounts and contributions reconcile to the final difference. |
 | tests/engine.test.ts | Frontier quality bars routing and may increase spend. |
 | tests/engine.test.ts | Split routing leaves hard requests on the original model. |
@@ -34,6 +34,24 @@ Run `npm ci` and `npm test`. The 25 tests use Node’s test runner via tsx. Post
 
 Run `node scripts/browser-check.mjs` against a full-stack server on port 3000, or set `TEST_ORIGIN`. Install Chrome and run `npx playwright install ffmpeg` first. The script checks reload persistence, add/remove, public report creation, social metadata, search, disabled-AI fallback, JavaScript errors and mobile overflow. It captures the README images and WebM. Run it on a test instance with AI disabled.
 
-GitHub Actions runs lint, TypeScript, tests and a production build on pushes to main and pull requests. The mobile Lighthouse audit of the Cloudflare calculator on December 16 scored 97 Performance, 100 Accessibility and 100 Best Practices.
+## Automated execution
 
-On December 17, the deployed GitHub Pages calculator scored 94 Performance, 100 Accessibility and 100 Best Practices in Lighthouse 12.8.2 mobile mode. Chrome verified draft persistence and reopened a share link in a fresh session with the same $1,200 baseline. A separate Wrangler local D1 check verified report and lead writes, public-field isolation, social tags and an 8,407-byte PNG on the full-stack build.
+Run the complete suite with:
+
+~~~sh
+npm ci
+npm run lint
+npm run typecheck
+npm test
+npm run build
+~~~
+
+The repository's GitHub Actions workflow runs lint, type-check, automated tests and the production build on pushes to `main` and pull requests. A passing local run does not establish the live CI status of a commit until GitHub Actions is accessible.
+
+## Executed browser verification
+
+The Playwright script [scripts/browser-check.mjs](scripts/browser-check.mjs) checks reload persistence, workload add/remove, public report creation, report metadata, model search, disabled-AI fallback and 390 px mobile overflow. It records screenshots and video in [media/](media/). It passed locally on December 18, 2026. It has not been run against a final full-stack public URL.
+
+## Lighthouse status
+
+No final full-stack production Lighthouse score is verified. Prior standalone/browser-only and temporary-preview scores must not be reused as evidence for the full-stack deployment.

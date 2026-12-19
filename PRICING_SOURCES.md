@@ -1,5 +1,9 @@
 # Published API prices
 
+## Verification status
+
+The repository catalog was checked against provider pricing pages on 2026-12-17 by the existing build process. This file preserves that snapshot and links each provider. Independent live re-verification was not performed for this documentation review, and several model names in the prototype catalog are not established real-world model names; do not treat those entries as an audited provider benchmark. The engine uses the exact numeric fields recorded in [shared/catalog.ts](shared/catalog.ts). If a future catalog entry has no official provider match, it must be removed or explicitly labeled synthetic before launch.
+
 All rates are USD per one million billable text tokens. Cache misses use the write price shown below. Batch columns give the input and output rates before caching.
 
 ## OpenAI

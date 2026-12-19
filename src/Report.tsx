@@ -200,12 +200,15 @@ export default function ReportPage({ id }: { id?: string }) {
   const [report, setReport] = useState<Snapshot | null>(null),
     [error, setError] = useState(""),
     [copied, setCopied] = useState(false),
+    [shared, setShared] = useState(false),
     [shareError, setShareError] = useState(false);
   useEffect(() => {
     let active = true;
     setReport(null);
     setError("");
     setCopied(false);
+    setShared(false);
+    setShareError(false);
     if (!id) {
       setReport(example());
       return;
@@ -245,8 +248,15 @@ export default function ReportPage({ id }: { id?: string }) {
   const r = report;
   const modelMeta = (modelId: string) => r.models?.[modelId] ?? byId[modelId];
   const annualLabel = r.annual >= 0 ? "Annual savings" : "Annual increase";
+  const monthlyLabel = r.monthly >= 0 ? "Monthly savings" : "Monthly increase";
   const savingsPercent =
-    r.current > 0 ? Math.round((r.monthly / r.current) * 100) : 0;
+    r.current > 0
+      ? Math.round((Math.abs(r.monthly) / r.current) * 100)
+      : 0;
+  const shareText =
+    r.monthly >= 0
+      ? `This workload could save ${money(r.monthly)} per month.`
+      : `This workload has an estimated ${money(Math.abs(r.monthly))} monthly cost increase.`;
   return (
     <main className="wrap main report">
       <div className="report-head">
@@ -269,11 +279,14 @@ export default function ReportPage({ id }: { id?: string }) {
             try {
               if (navigator.share) {
                 await navigator.share({
-                  title: "TokenFold savings report",
-                  text: `This workload could save ${money(r.monthly)} per month.`,
+                  title:
+                    r.monthly >= 0
+                      ? "TokenFold savings report"
+                      : "TokenFold cost report",
+                  text: shareText,
                   url: location.href,
                 });
-                setCopied(true);
+                setShared(true);
               } else {
                 await navigator.clipboard.writeText(location.href);
                 setCopied(true);
@@ -283,8 +296,8 @@ export default function ReportPage({ id }: { id?: string }) {
             }
           }}
         >
-          {copied ? <Check size={15} /> : <Share2 size={15} />}{" "}
-          {copied ? "Link copied" : "Copy report link"}
+          {copied || shared ? <Check size={15} /> : <Share2 size={15} />}{" "}
+          {copied ? "Link copied" : shared ? "Report shared" : "Copy report link"}
         </button>
       </div>
       {shareError && (
@@ -307,9 +320,13 @@ export default function ReportPage({ id }: { id?: string }) {
           <strong>{money(r.optimized)}</strong>
         </div>
         <div>
-          <span>Monthly savings</span>
+          <span>{monthlyLabel}</span>
           <strong>{money(Math.abs(r.monthly))}</strong>
-          <small>{savingsPercent}% of current spend</small>
+          <small>
+            {r.monthly >= 0
+              ? `${savingsPercent}% of current spend`
+              : `${savingsPercent}% above current spend`}
+          </small>
         </div>
         <div>
           <span>{annualLabel}</span>

@@ -1,5 +1,9 @@
 # Task-specific model tiers
 
+## Evidence status
+
+The tier matrix is an implemented-engineering judgment, not a claim that production quality was measured. Provider/model-card links and benchmark names below are source pointers from the existing catalog review; some model names and numeric benchmark claims have not been independently revalidated for this documentation review. Any numeric benchmark must be verified against the linked source before it is used in release copy. The engine only consumes the integer tier in [shared/catalog.ts](shared/catalog.ts); actual migration decisions still require held-out prompts and cost-quality evaluation.
+
 Use 0 for excluded, 1 for economy, 2 for balanced and 3 for frontier. The three user settings admit floors of 1, 2 and 3. For example, economy still excludes a model marked 0 for an agentic task. Each row below separates **Benchmark evidence** (public leaderboards and official model cards reviewed on 2026-12-17) from **Engineering judgment** (editorial task placement).
 
 | Provider / model | Chat | Extract | Summary | Code | RAG | Agent | Evidence and placement rationale |

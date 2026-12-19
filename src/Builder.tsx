@@ -330,7 +330,7 @@ export default function Builder() {
       update({ lines: data.lines, review: true, tab: "manual" });
       setNotice("Review the extracted fields. Inferred values are marked.");
     } catch (e) {
-      update({ tab: "manual" });
+      update({ tab: "manual", review: false });
       setNotice((e as Error).message);
     } finally {
       setBusy("");

@@ -209,15 +209,6 @@ export function api(
         html: emailPayload.html,
         text: emailPayload.text,
       });
-      await db.query(
-        "UPDATE leads SET emailed=true,email_error=NULL,updated_at=now() WHERE id=$1",
-        [lead.id],
-      );
-      res.json({
-        delivered: true,
-        message:
-          "Email accepted for delivery. Check your inbox for the report.",
-      });
     } catch (err) {
       const reason =
         err instanceof Error ? err.message.slice(0, 200) : "Delivery failed";
@@ -231,7 +222,23 @@ export function api(
         error:
           "Your details were saved, but delivery failed. Copy the report link or try again.",
       });
+      return;
     }
+    try {
+      await db.query(
+        "UPDATE leads SET emailed=true,email_error=NULL,updated_at=now() WHERE id=$1",
+        [lead.id],
+      );
+    } catch {
+      // Provider acceptance is the delivery outcome; a bookkeeping failure must
+      // not make a successfully accepted email appear to have failed.
+      console.error("Lead delivery status update failed");
+    }
+    res.json({
+      delivered: true,
+      message:
+        "Email accepted for delivery. Check your inbox for the report.",
+    });
   });
   router.use((_req, res) => {
     res.status(404).json({ error: "Endpoint not found." });

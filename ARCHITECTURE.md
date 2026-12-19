@@ -42,3 +42,30 @@ Intake and leads each allow five requests per IP per hour. Report creation allow
 ## At 10,000 reports a day
 
 Queue delivery in a transactional outbox and record bounces separately from provider acceptance. Cache immutable HTML and PNGs by report ID, then track cache hit rates. Preserve display metadata with each catalog version before removing a model. Prune old quotas and establish a retention period for contact information. Load-test bursty writes against the daily budget counter and separate the latency of arithmetic from inference. Expand server capacity independently of the daily key allowance.
+
+## Stack rationale
+
+Express was retained because it provides a small server boundary around the existing React and TypeScript code without introducing a separate runtime. PostgreSQL provides durable reports and conditional atomic quota upserts across concurrent workers. PGlite is intentionally used for local and test databases, with the same migration SQL kept as close as practical to PostgreSQL. Vite is retained for optimized static assets and server-side HTML transformation. OpenAI and Resend are isolated behind server endpoints so browser bundles never receive provider secrets.
+
+## Privacy and security decisions
+
+- The public report snapshot contains only the workload, model metadata and calculated values.
+- Lead, company, role and email fields are stored separately and are not joined into public report responses.
+- AI descriptions are sent only to the server; the browser must not receive an API key.
+- Intake bodies are bounded, schemas are strict, and provider responses are validated again before browser review.
+- IP buckets are hourly SHA-256 identifiers, not stored raw addresses.
+- The `$5.00` daily OpenAI cap is reserved atomically before provider calls and reconciled when usage is known.
+- Providers, data and database errors use generic public messages; private provider/error details remain server-side.
+
+## Concrete 10,000-report scaling plan
+
+1. Use at least two Node instances and a managed PostgreSQL pool with health checks and connection limits.
+2. Add a short-lived cache for immutable report HTML and 1200×630 PNG responses; keep report writes authoritative in PostgreSQL.
+3. Move lead email delivery to a transactional outbox with worker retries and provider bounce/complaint reconciliation.
+4. Partition or prune hourly quota rows and add a defined retention/deletion policy for lead data and old reports.
+5. Load-test report creation, public reads and concurrent quota reservations at 10,000 writes per day plus expected peak bursts.
+6. Move static assets to the CDN, separate build/deployment releases, and alert on database pool saturation, 5xx rates and provider timeouts.
+
+## Deployment status
+
+The architecture is implemented, but deployment evidence is incomplete. The repository has a Render blueprint and a public GitHub Pages browser build. A full-stack public URL, production database, live OpenAI key and live verified Resend sender have not been provided or verified.

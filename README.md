@@ -1,10 +1,12 @@
 # TokenFold
 
-TokenFold helps engineers and founders estimate what their LLM workloads cost and compare cheaper ways to serve them. Describe or enter multiple workloads, review task-specific model options, and share an itemised estimate of monthly and annual savings.
+TokenFold helps engineers and founders estimate LLM workload spend and compare model, caching, batch and routing alternatives. It supports manual or plain-English intake, reproducible monthly and annual estimates, and shareable report snapshots.
 
-[Open the public browser calculator](https://ast-haaa.github.io/tokenfold/) · [Watch the demo](https://raw.githubusercontent.com/ast-haaa/tokenfold/main/media/walkthrough.webm) · [CI checks](https://github.com/ast-haaa/tokenfold/actions/workflows/ci.yml)
+The primary audience is a technical lead or founding engineer who owns a paid LLM API bill and needs to explain a model-routing or cost-optimization change to a product or finance stakeholder.
 
-The public browser edition supports manual input, persistent drafts, model comparisons, cost attribution and share links. The full-stack edition adds AI intake, stored reports, social preview images, private lead capture and email. Its temporary Cloudflare deployment was verified on December 16 and expired before the account was claimed.
+[Open the public browser calculator](https://ast-haaa.github.io/tokenfold/) · [Watch the recorded demo](https://raw.githubusercontent.com/ast-haaa/tokenfold/main/media/walkthrough.webm) · [CI checks](https://github.com/ast-haaa/tokenfold/actions/workflows/ci.yml)
+
+The browser edition is a genuine deployed public artifact and supports manual input, browser-persisted drafts, model comparisons, cost attribution and share links. AI intake, server-persisted reports, lead capture, transactional email and dynamic report metadata exist in the Node/PostgreSQL application, but no final full-stack production URL is currently verified. Deployment, OpenAI, Resend and public-origin credentials remain manual blockers.
 
 ## Screenshots
 
@@ -62,6 +64,22 @@ GitHub Pages uses `.github/workflows/pages.yml` with the repository’s Pages so
 4. **Separate instant results from contact capture.** Reports hold structured assumptions. Email and company data live in a private table keyed to the report. Small savings trigger a price-alert option.
 5. **Offer a browser-only edition.** A shareable calculation stays accessible during hosting interruptions. Private lead collection and AI parsing require the full-stack service.
 
-## Submission evidence
+## Deployment status
 
-Provider rates, editorial quality judgments, complete prompts, tests and the build history are documented at the repository root. On December 17, the deployed GitHub Pages calculator scored **94 Performance, 100 Accessibility and 100 Best Practices** on mobile Lighthouse. A fresh browser session reproduced a shared workload’s $1,200 monthly baseline. The December 16 full-stack preview scored 97, 100 and 100 respectively. Real customer interviews, five genuine commit dates, a retained full-stack host, live provider credentials and the Google Form destination remain outstanding. See CUSTOMER_CONVERSATIONS.md and BUILD_LOG.md.
+| Surface | Status |
+| --- | --- |
+| Browser calculator | Verified at `https://ast-haaa.github.io/tokenfold/` |
+| Full-stack production URL | Not verified; no hosting credential or public URL was available |
+| AI intake | Implemented; live calls blocked without `OPENAI_API_KEY` |
+| Persistent reports/leads | Implemented; requires production PostgreSQL |
+| Transactional email | Implemented; live delivery blocked without `RESEND_API_KEY`, verified `EMAIL_FROM` and domain DNS |
+
+Do not represent the GitHub Pages Lighthouse results or the expired temporary preview as evidence for the final full-stack deployment.
+
+## Engineering trade-offs
+
+1. **React and Express in one Node process:** A simple deployment and shared TypeScript types reduce integration drift. It is less independently scalable than a queue or separate API service.
+2. **PostgreSQL plus PGlite:** PostgreSQL is the production persistence path, while PGlite gives the tests and local service zero-config database behavior. SQL that uses PGlite must still be reviewed for managed-PostgreSQL compatibility.
+3. **Deterministic client/server engine:** Workload arithmetic is the same shared code, not an LLM call. This makes report values reproducible, while model quality ratings remain editorial assumptions.
+4. **AI at intake only:** The provider extracts structured fields and the result is user-reviewed. It limits hallucinated pricing and keeps the manual calculator available, at the cost of reduced automation.
+5. **Public immutable reports:** The report snapshot is accessible by UUID and contains no private lead fields. This is convenient for sharing, but public-link privacy is intentional rather than confidentiality.
