@@ -161,11 +161,7 @@ export async function executeIntake(prepared: PreparedIntake, key: string) {
       status: res.status,
       detail: providerDetail.slice(0, 240),
     });
-    throw new Error(
-      providerDetail
-        ? `Intake unavailable (${res.status}): ${providerDetail}`
-        : `Intake unavailable (${res.status})`,
-    );
+    throw new Error(`Intake unavailable (${res.status})`);
   }
   const raw = (await res.json()) as { usage?: unknown };
   const body = z

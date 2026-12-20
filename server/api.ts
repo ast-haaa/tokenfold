@@ -121,7 +121,7 @@ export function api(
       });
       const providerStatus =
         err instanceof Error &&
-        /^Intake unavailable \(\d{3}\)/.test(err.message)
+        /^Intake unavailable \(\d{3}\)$/.test(err.message)
           ? err.message
           : null;
       res.status(503).json({
