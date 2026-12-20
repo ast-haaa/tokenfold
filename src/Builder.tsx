@@ -165,6 +165,7 @@ function Editor({
               type="button"
               className="icon"
               aria-label={"Remove workload " + (index + 1)}
+              title="Remove workload"
               onClick={remove}
             >
               <Trash2 size={15} />
