@@ -66,6 +66,36 @@ test("refused, truncated, malformed and unavailable provider replies fail extrac
   };
   await assert.rejects(extract("A nightly extraction job", "test-fixture"));
 });
+test(
+  "transient provider failures are retried once without changing the schema",
+  async () => {
+    let calls = 0;
+    globalThis.fetch = async (_target, opts) => {
+      calls++;
+      if (calls === 1) return new Response("temporary", { status: 503 });
+      const payload = JSON.parse(String(opts?.body));
+      assert.equal(payload.model, intakeModel);
+      assert.equal(payload.response_format.json_schema.strict, true);
+      return Response.json({
+        choices: [
+          {
+            finish_reason: "stop",
+            message: {
+              content: JSON.stringify({ lines: [{ ...sample, inferred: [] }] }),
+            },
+          },
+        ],
+        usage: { prompt_tokens: 100, completion_tokens: 20 },
+      });
+    };
+    const result = await extract(
+      "A support assistant handles 10000 chats",
+      "test-fixture",
+    );
+    assert.equal(calls, 2);
+    assert.equal(result.lines.length, 1);
+  },
+);
 test("intake preparation bounds worst-case cost and reconciles actual usage conservatively", async () => {
   const prepared = prepareIntake("40k monthly chats on GPT-4o with 2k input");
   assert.ok(prepared.bytes <= 16_000);

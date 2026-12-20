@@ -1,6 +1,6 @@
 # Plain-English intake
 
-The only inference call uses the pinned OpenAI model gpt-5.4-mini-2026-03-17. It sends one system message and one user message with no tools or retrieval. All math is deterministic.
+The only inference call uses the OpenAI model gpt-5.4-mini. It sends one system message and one user message with no tools or retrieval. All math is deterministic.
 
 ## Exact system message
 

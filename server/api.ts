@@ -114,8 +114,11 @@ export function api(
         ).catch(() => {});
       }
       res.json(data);
-    } catch {
+    } catch (err) {
       // Conservative policy: keep worst-case reservation when provider charge is uncertain.
+      console.error("OpenAI intake failed", {
+        error: err instanceof Error ? err.message : "Unknown provider error",
+      });
       res.status(503).json({
         error:
           "AI intake could not return a complete workload. Review the manual form instead.",

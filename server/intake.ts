@@ -1,7 +1,7 @@
 import { byId } from "../shared/catalog.ts";
 import { z } from "zod";
 import { fields, intakeSchema } from "../shared/schema.ts";
-export const intakeModel = "gpt-5.4-mini-2026-03-17";
+export const intakeModel = "gpt-5.4-mini";
 export const MAX_PAYLOAD_BYTES = 16_000;
 export const MAX_COMPLETION_TOKENS = 1_600;
 export const FRAMING_TOKEN_HEADROOM = 4_000;
@@ -113,16 +113,56 @@ export function parseIntake(content: string) {
   return intakeSchema.parse(JSON.parse(content));
 }
 export async function executeIntake(prepared: PreparedIntake, key: string) {
-  const res = await fetch("https://api.openai.com/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      Authorization: "Bearer " + key,
-      "Content-Type": "application/json",
-    },
-    body: prepared.body,
-    signal: AbortSignal.timeout(15000),
-  });
-  if (!res.ok) throw new Error("Intake unavailable");
+  let res: Response | null = null;
+  let lastError: unknown = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      res = await fetch("https://api.openai.com/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer " + key,
+          "Content-Type": "application/json",
+        },
+        body: prepared.body,
+        signal: AbortSignal.timeout(15000),
+      });
+      if (
+        res.ok ||
+        ![429, 500, 502, 503, 504].includes(res.status)
+      ) {
+        break;
+      }
+      lastError = new Error(`OpenAI transient HTTP ${res.status}`);
+    } catch (error) {
+      lastError = error;
+      res = null;
+    }
+    if (attempt === 0) {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    }
+  }
+  if (!res) throw lastError ?? new Error("Intake unavailable");
+  if (!res.ok) {
+    const responseText = (await res.text()).slice(0, 500);
+    let providerDetail = "";
+    try {
+      const parsed = JSON.parse(responseText) as {
+        error?: { code?: string; message?: string; type?: string };
+      };
+      providerDetail =
+        parsed.error?.message ??
+        parsed.error?.code ??
+        parsed.error?.type ??
+        "";
+    } catch {
+      providerDetail = responseText.replace(/\s+/g, " ").trim();
+    }
+    console.error("OpenAI intake provider rejected request", {
+      status: res.status,
+      detail: providerDetail.slice(0, 240),
+    });
+    throw new Error(`Intake unavailable (${res.status})`);
+  }
   const raw = (await res.json()) as { usage?: unknown };
   const body = z
     .object({
