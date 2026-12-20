@@ -2,9 +2,9 @@
 
 ## Finding the Right Users
 
-I reached out to around 4-5 LinkedIn connections and 2-3 friends who regularly use AI tools for development. Finding someone who actively pays for LLM APIs was harder than I expected. Most developers I connected with used monthly subscriptions rather than paying for individual API requests.
+I reached out to around four to five LinkedIn connections and two to three friends who regularly use AI tools for development. Finding someone who actively pays for LLM APIs was harder than I expected. Most developers I connected with used monthly subscriptions rather than paying for individual API requests.
 
-## 1. Amanav — Claude User
+## 1. Aman — Claude User
 
 - Background: Developer
 - Tool: Claude
