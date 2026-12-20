@@ -35,3 +35,11 @@ The elapsed-day log starts with the first actual commit on December 16, 2026. Ho
 **Stuck on:** Public full-stack deployment credentials and account access remain unavailable. The standalone GitHub Pages URL is not evidence of backend deployment.
 **Tomorrow:** Obtain hosting, database, OpenAI and Resend credentials, then deploy and verify the full-stack URL.
 
+## Day 5 — 2026-12-20
+
+**Hours worked:** Not recorded
+**Shipped today:** Replaced the transactional email provider integration with Brevo. Updated server configuration and API calls to use `BREVO_API_KEY`, `EMAIL_FROM`, and `EMAIL_FROM_NAME`; preserved the report HTML/text template and public report link; updated API tests and deployment configuration.
+**Learned:** Provider acceptance should be verified from a provider-specific success identifier and kept separate from lead bookkeeping.
+**Stuck on:** Live Brevo credentials and a verified sender address are required for production email verification.
+**Tomorrow:** Configure Brevo, verify live delivery and finish production deployment prerequisites.
+

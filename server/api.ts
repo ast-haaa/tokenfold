@@ -13,7 +13,7 @@ import {
   type Database,
 } from "./storage.ts";
 import { socialCard } from "./social.ts";
-import { buildReportEmail, emailConfig, sendResendEmail } from "./email.ts";
+import { buildReportEmail, emailConfig, sendBrevoEmail } from "./email.ts";
 
 const uuid = z.string().uuid();
 const leadSchema = z
@@ -200,11 +200,11 @@ export function api(
       intent: l.intent,
     });
     try {
-      await sendResendEmail({
+      await sendBrevoEmail({
         key: mail.key,
         from: mail.from,
+        fromName: mail.fromName,
         to: l.email,
-        idempotencyKey: "report-" + lead.id,
         subject: emailPayload.subject,
         html: emailPayload.html,
         text: emailPayload.text,

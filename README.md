@@ -6,7 +6,7 @@ The primary audience is a technical lead or founding engineer who owns a paid LL
 
 [Open the public browser calculator](https://ast-haaa.github.io/tokenfold/) · [Watch the recorded demo](https://raw.githubusercontent.com/ast-haaa/tokenfold/main/media/walkthrough.webm) · [CI checks](https://github.com/ast-haaa/tokenfold/actions/workflows/ci.yml)
 
-The browser edition is a genuine deployed public artifact and supports manual input, browser-persisted drafts, model comparisons, cost attribution and share links. AI intake, server-persisted reports, lead capture, transactional email and dynamic report metadata exist in the Node/PostgreSQL application, but no final full-stack production URL is currently verified. Deployment, OpenAI, Resend and public-origin credentials remain manual blockers.
+The browser edition is a genuine deployed public artifact and supports manual input, browser-persisted drafts, model comparisons, cost attribution and share links. AI intake, server-persisted reports, lead capture, transactional email and dynamic report metadata exist in the Node/PostgreSQL application, but no final full-stack production URL is currently verified. Deployment, OpenAI, Brevo and public-origin credentials remain manual blockers.
 
 ## Screenshots
 
@@ -44,7 +44,7 @@ For a production Node service, supply `DATABASE_URL` (recommended managed Postgr
 | `DATABASE_URL` | Managed PostgreSQL connection string for production (`pg.Pool`). |
 | `DATA_DIR` | Persistent embedded PostgreSQL (`PGlite`) directory when `DATABASE_URL` is unset. |
 | `OPENAI_API_KEY` | Dedicated server-side key enabling structured intake (`gpt-5.4-mini-2026-03-17`). |
-| `RESEND_API_KEY`, `EMAIL_FROM` | Transactional mail API key and verified sender domain address (`Name <user@domain>`). |
+| `BREVO_API_KEY`, `EMAIL_FROM`, `EMAIL_FROM_NAME` | Brevo API key, verified sender email address and sender display name for transactional report email. |
 | `TRUST_PROXY_HOPS` | Trusted reverse proxy count for Node IP rate limiting. Defaults to `0`. |
 | `VITE_STANDALONE` | Build flag (`1`) for the stateless browser-only GitHub Pages calculator. |
 
@@ -52,7 +52,7 @@ For a production Node service, supply `DATABASE_URL` (recommended managed Postgr
 
 1. **PostgreSQL persistence (single production path):** Deploy with `render.yaml` (or any Node 22.18+ host with `DATABASE_URL`). `server/db.ts` runs idempotent schema migrations (`reports`, `leads`, `quotas`) on startup. The expired Phase-1 Cloudflare Worker/D1 adapter was retired to maintain a single PostgreSQL backend; GitHub Pages remains a static browser-only calculator.
 2. **OpenAI plain-English intake:** Set `OPENAI_API_KEY` server-side. Without it, `/api/intake` returns HTTP `503` and users fall back to the manual builder. The server enforces a `$5.00` UTC daily cap with atomic worst-case microdollar reservation and post-usage reconciliation.
-3. **Resend transactional email:** Create a Resend API key (`RESEND_API_KEY`), add and verify your sending domain in Resend (publish the required SPF and DKIM DNS records), and set `EMAIL_FROM` to an address on that verified domain (for example, `TokenFold <reports@your-verified-domain.example>`). Without both `RESEND_API_KEY` and a valid `EMAIL_FROM`, leads still save privately to PostgreSQL while the UI clearly notifies the user that email delivery is disabled (never faking delivery).
+3. **Brevo transactional email:** Create a Brevo API key (`BREVO_API_KEY`) and configure a verified sender address for `EMAIL_FROM` plus `EMAIL_FROM_NAME`. Without all three values, leads still save privately to PostgreSQL while the UI clearly notifies the user that email delivery is disabled (never faking delivery).
 
 GitHub Pages uses `.github/workflows/pages.yml` with the repository’s Pages source set to GitHub Actions.
 
@@ -72,7 +72,7 @@ GitHub Pages uses `.github/workflows/pages.yml` with the repository’s Pages so
 | Full-stack production URL | Not verified; no hosting credential or public URL was available |
 | AI intake | Implemented; live calls blocked without `OPENAI_API_KEY` |
 | Persistent reports/leads | Implemented; requires production PostgreSQL |
-| Transactional email | Implemented; live delivery blocked without `RESEND_API_KEY`, verified `EMAIL_FROM` and domain DNS |
+| Transactional email | Implemented; live delivery blocked without `BREVO_API_KEY`, verified `EMAIL_FROM` and `EMAIL_FROM_NAME` |
 
 Do not represent the GitHub Pages Lighthouse results or the expired temporary preview as evidence for the final full-stack deployment.
 

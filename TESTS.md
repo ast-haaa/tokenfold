@@ -26,7 +26,7 @@ Run `npm ci` and `npm test`. The 25 tests use Node’s test runner via tsx. Post
 | tests/api.test.ts | Atomic $5.00 daily microdollar budget prevents overshoot under concurrent reservations and reconciles downward cleanly. |
 | tests/api.test.ts | HTTP intake reconciles actual usage, retains uncertain failure reservations, enforces concurrent $5.00 cap, and keeps manual reports working when capped. |
 | tests/api.test.ts | Metadata tag generation escapes HTML and preserves dollar signs during string replacement. |
-| tests/api.test.ts | Resend email delivery verifies provider acceptance IDs, builds HTML/text report links, avoids fake delivery on missing/invalid config or errors, skips duplicate resends, enforces lead IP rate limits, and preserves report privacy. |
+| tests/api.test.ts | Brevo email delivery verifies provider acceptance message IDs, builds HTML/text report links, avoids fake delivery on missing/invalid config or errors, skips duplicate resends, enforces lead IP rate limits, and preserves report privacy. |
 | tests/api.test.ts | SSR routes (`/r/:id`, `/library`, `/methodology`, `/example`, `/health`) serve Open Graph/Twitter tags without JS, mark missing reports `404 noindex`, and upgrade Phase-1 PostgreSQL schemas idempotently. |
 | tests/api.test.ts | Report creation, duplicate lead handling, private lead isolation, PNG signature, manual fallback and IP limits run over HTTP against a real database. |
 

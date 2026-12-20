@@ -7,7 +7,7 @@
 | AI workload intake | Implemented, live unverified | `/api/intake`, prompt/schema and provider fixtures; requires `OPENAI_API_KEY` |
 | Stored reports | Implemented, public URL unverified | PostgreSQL/PGlite report storage and `/api/reports` tests |
 | Lead capture | Implemented, live unverified | `/api/leads` validation and private lead table |
-| Transactional email | Implemented, live unverified | Resend integration tests; no live key/domain |
+| Transactional email | Implemented, live unverified | Brevo integration tests; no live key/domain |
 | Dynamic OG metadata and PNG | Implemented, public URL unverified | Metadata/social card code and tests |
 | Public full-stack deployment | Blocked | No hosting account, production database, public origin or credentials |
 | Production security controls | Partially verified | Strict Zod validation, 20 KB JSON limits, IP and budget quotas exist; live deployment and live key checks remain blocked |

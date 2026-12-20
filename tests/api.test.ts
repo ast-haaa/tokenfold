@@ -241,7 +241,7 @@ test("metadata escapes HTML and preserves dollar amounts", () => {
   assert.doesNotMatch(rendered, /<script>/);
   assert.match(rendered, /\$\d[\d,]* in potential annual/);
 });
-test("Resend email delivery handles success, idempotent duplicate skip, provider failure, and invalid config", async () => {
+test("Brevo email delivery handles success, duplicate skip, provider failure, and invalid config", async () => {
   const db = new PGlite();
   await migrate(db);
   const app = express();
@@ -251,10 +251,14 @@ test("Resend email delivery handles success, idempotent duplicate skip, provider
   await new Promise<void>((ok) => server.once("listening", ok));
   const origin = "http://127.0.0.1:" + (server.address() as AddressInfo).port;
   const originalFetch = globalThis.fetch;
-  const savedEnv = [process.env.RESEND_API_KEY, process.env.EMAIL_FROM];
-  let resendCalls = 0;
-  let resendMode: "ok" | "reject" | "missing_id" = "ok";
-  const resendBodies: Array<{ html?: string; text?: string }> = [];
+  const savedEnv = [
+    process.env.BREVO_API_KEY,
+    process.env.EMAIL_FROM,
+    process.env.EMAIL_FROM_NAME,
+  ];
+  let brevoCalls = 0;
+  let brevoMode: "ok" | "reject" | "missing_id" = "ok";
+  const brevoBodies: Array<{ htmlContent?: string; textContent?: string }> = [];
   globalThis.fetch = async (input, init) => {
     const url =
       typeof input === "string"
@@ -263,15 +267,18 @@ test("Resend email delivery handles success, idempotent duplicate skip, provider
           ? input.href
           : input.url;
     if (url.startsWith(origin)) return originalFetch(input, init);
-    assert.equal(url, "https://api.resend.com/emails");
-    resendCalls++;
-    resendBodies.push(
-      JSON.parse(String(init?.body)) as { html?: string; text?: string },
+    assert.equal(url, "https://api.brevo.com/v3/smtp/email");
+    brevoCalls++;
+    brevoBodies.push(
+      JSON.parse(String(init?.body)) as {
+        htmlContent?: string;
+        textContent?: string;
+      },
     );
-    if (resendMode === "reject")
+    if (brevoMode === "reject")
       return new Response("bad gateway", { status: 502 });
-    if (resendMode === "missing_id") return Response.json({ ok: true });
-    return Response.json({ id: "re_test_123" });
+    if (brevoMode === "missing_id") return Response.json({ ok: true });
+    return Response.json({ messageId: "brevo_test_123" });
   };
   try {
     const created = await originalFetch(origin + "/api/reports", {
@@ -310,8 +317,9 @@ test("Resend email delivery handles success, idempotent duplicate skip, provider
     }
 
     // Invalid EMAIL_FROM prevents pretending delivery
-    process.env.RESEND_API_KEY = "re_test_key";
+    process.env.BREVO_API_KEY = "brevo_test_key";
     process.env.EMAIL_FROM = "not-a-sender";
+    process.env.EMAIL_FROM_NAME = "TokenFold";
     const badFromRes = await originalFetch(origin + "/api/leads", {
       method: "POST",
       headers: {
@@ -329,11 +337,12 @@ test("Resend email delivery handles success, idempotent duplicate skip, provider
       ((await badFromRes.json()) as { delivered: boolean }).delivered,
       false,
     );
-    assert.equal(resendCalls, 0);
+    assert.equal(brevoCalls, 0);
 
-    // Valid Resend credentials + provider error returns 503 and leaves emailed=false
-    process.env.EMAIL_FROM = "TokenFold <reports@example.com>";
-    resendMode = "reject";
+    // Valid Brevo credentials + provider error return 503 and leave emailed=false
+    process.env.EMAIL_FROM = "reports@example.com";
+    process.env.EMAIL_FROM_NAME = "TokenFold";
+    brevoMode = "reject";
     const failMail = await originalFetch(origin + "/api/leads", {
       method: "POST",
       headers: {
@@ -359,8 +368,8 @@ test("Resend email delivery handles success, idempotent duplicate skip, provider
     assert.equal(savedFailRow.emailed, false);
     assert.match(savedFailRow.email_error, /502/);
 
-    // Response missing Resend id also fails conservatively without marking emailed=true
-    resendMode = "missing_id";
+    // Response missing the Brevo message ID also fails without marking emailed=true
+    brevoMode = "missing_id";
     const missingIdRes = await originalFetch(origin + "/api/leads", {
       method: "POST",
       headers: {
@@ -375,8 +384,8 @@ test("Resend email delivery handles success, idempotent duplicate skip, provider
     });
     assert.equal(missingIdRes.status, 503);
 
-    // Retry succeeds when Resend accepts with an id; includes HTML + text report URL
-    resendMode = "ok";
+    // Retry succeeds when Brevo accepts with a message ID; includes HTML + text report URL
+    brevoMode = "ok";
     const okMail = await originalFetch(origin + "/api/leads", {
       method: "POST",
       headers: {
@@ -397,21 +406,21 @@ test("Resend email delivery handles success, idempotent duplicate skip, provider
       ((await okMail.json()) as { delivered: boolean }).delivered,
       true,
     );
-    const lastResendBody = resendBodies.at(-1);
+    const lastBrevoBody = brevoBodies.at(-1);
     assert.ok(
-      String(lastResendBody?.html).includes(
+      String(lastBrevoBody?.htmlContent).includes(
         "https://tokenfold.example/r/" + id,
       ),
     );
     assert.ok(
-      String(lastResendBody?.text).includes(
+      String(lastBrevoBody?.textContent).includes(
         "https://tokenfold.example/r/" + id,
       ),
     );
-    assert.match(String(lastResendBody?.text), /fictional in this demo/i);
+    assert.match(String(lastBrevoBody?.textContent), /fictional in this demo/i);
 
     // Duplicate submission does not resend a second email
-    const callsBeforeDup = resendCalls;
+    const callsBeforeDup = brevoCalls;
     const dupMail = await originalFetch(origin + "/api/leads", {
       method: "POST",
       headers: {
@@ -425,7 +434,7 @@ test("Resend email delivery handles success, idempotent duplicate skip, provider
       }),
     });
     assert.equal(dupMail.status, 200);
-    assert.equal(resendCalls, callsBeforeDup);
+    assert.equal(brevoCalls, callsBeforeDup);
 
     // Lead hourly IP rate limit (5 requests/hr per IP) enforces 429 on 6th request
     const rlIp = "10.0.2.99";
@@ -479,10 +488,12 @@ test("Resend email delivery handles success, idempotent duplicate skip, provider
     assert.match(zeroEmail.text, /\$0 estimated annual savings/);
   } finally {
     globalThis.fetch = originalFetch;
-    if (savedEnv[0] === undefined) delete process.env.RESEND_API_KEY;
-    else process.env.RESEND_API_KEY = savedEnv[0];
+    if (savedEnv[0] === undefined) delete process.env.BREVO_API_KEY;
+    else process.env.BREVO_API_KEY = savedEnv[0];
     if (savedEnv[1] === undefined) delete process.env.EMAIL_FROM;
     else process.env.EMAIL_FROM = savedEnv[1];
+    if (savedEnv[2] === undefined) delete process.env.EMAIL_FROM_NAME;
+    else process.env.EMAIL_FROM_NAME = savedEnv[2];
     await new Promise<void>((ok) => server.close(() => ok()));
     await db.close();
   }
@@ -565,9 +576,16 @@ test("report creation, private lead capture, public read, PNG and disabled intak
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
-  const keys = [process.env.OPENAI_API_KEY, process.env.RESEND_API_KEY];
+  const keys = [
+    process.env.OPENAI_API_KEY,
+    process.env.BREVO_API_KEY,
+    process.env.EMAIL_FROM,
+    process.env.EMAIL_FROM_NAME,
+  ];
   delete process.env.OPENAI_API_KEY;
-  delete process.env.RESEND_API_KEY;
+  delete process.env.BREVO_API_KEY;
+  delete process.env.EMAIL_FROM;
+  delete process.env.EMAIL_FROM_NAME;
   try {
     const made = await post("/api/reports", { lines: [sample] });
     assert.equal(made.status, 201);
@@ -627,7 +645,9 @@ test("report creation, private lead capture, public read, PNG and disabled intak
     );
   } finally {
     if (keys[0]) process.env.OPENAI_API_KEY = keys[0];
-    if (keys[1]) process.env.RESEND_API_KEY = keys[1];
+    if (keys[1]) process.env.BREVO_API_KEY = keys[1];
+    if (keys[2]) process.env.EMAIL_FROM = keys[2];
+    if (keys[3]) process.env.EMAIL_FROM_NAME = keys[3];
     await new Promise<void>((ok) => server.close(() => ok()));
     await db.close();
   }

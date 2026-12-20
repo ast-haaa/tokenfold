@@ -4,8 +4,8 @@ import { routing, type Report } from "../shared/engine.ts";
 
 export type LeadIntent = "report" | "alerts" | "call";
 
-const resendResponseSchema = z.object({
-  id: z.string().min(1),
+const brevoResponseSchema = z.object({
+  messageId: z.string().min(1),
 });
 
 function escapeHtml(value: string) {
@@ -33,10 +33,11 @@ function isValidFromAddress(from: string) {
 }
 
 export function emailConfig() {
-  const key = process.env.RESEND_API_KEY?.trim() || "";
+  const key = process.env.BREVO_API_KEY?.trim() || "";
   const from = process.env.EMAIL_FROM?.trim() || "";
-  if (!key || !from || !isValidFromAddress(from)) return null;
-  return { key, from };
+  const fromName = process.env.EMAIL_FROM_NAME?.trim() || "";
+  if (!key || !from || !fromName || !isValidFromAddress(from)) return null;
+  return { key, from, fromName };
 }
 
 export function buildReportEmail({
@@ -172,42 +173,41 @@ export function buildReportEmail({
   };
 }
 
-export async function sendResendEmail({
+export async function sendBrevoEmail({
   key,
   from,
+  fromName,
   to,
-  idempotencyKey,
   subject,
   html,
   text,
 }: {
   key: string;
   from: string;
+  fromName: string;
   to: string;
-  idempotencyKey: string;
   subject: string;
   html: string;
   text: string;
 }) {
-  const res = await fetch("https://api.resend.com/emails", {
+  const res = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
     headers: {
-      Authorization: "Bearer " + key,
+      "api-key": key,
       "Content-Type": "application/json",
-      "Idempotency-Key": idempotencyKey,
     },
     body: JSON.stringify({
-      from,
-      to: [to],
+      sender: { name: fromName, email: from },
+      to: [{ email: to }],
       subject,
-      html,
-      text,
+      htmlContent: html,
+      textContent: text,
     }),
     signal: AbortSignal.timeout(10000),
   });
   if (!res.ok) {
     throw new Error(`Email provider rejected request (${res.status})`);
   }
-  const body = resendResponseSchema.parse(await res.json());
-  return body.id;
+  const body = brevoResponseSchema.parse(await res.json());
+  return body.messageId;
 }

@@ -16,7 +16,7 @@ flowchart LR
   Engine --> DB
   DB --> Public[Public report and PNG card]
   Public -->|optional contact form| Lead[Private lead record]
-  Lead --> Mail[Resend transactional email]
+  Lead --> Mail[Brevo transactional email]
 ~~~
 
 ## Data flow and stack
@@ -37,7 +37,7 @@ Apply caching and batch pricing cleanly per traffic pool without double-counting
 
 Intake accepts 2,000 description characters inside a 20 KB JSON body. Before budget reservation or transmission, serialised upstream requests must fit within 16,000 UTF-8 bytes. Using byte-length as a conservative BPE token upper bound plus 4,000 framing tokens (`<= 20,000` input tokens) and `max_completion_tokens=1,600` (`reasoning_effort=none`) bounds worst-case cost at $0.0222 (`22,200` microdollars) per request at $0.75/$4.50 per million. An atomic SQL upsert reserves worst-case microdollars against a $5.00 (`5,000,000` microdollars) UTC daily cap before calling OpenAI. When OpenAI returns valid `usage`, the server atomically reconciles the reservation to actual token spend; timeouts, errors, or missing `usage` retain the full worst-case charge conservatively. [Model pricing](https://developers.openai.com/api/docs/models/gpt-5.4-mini)
 
-Intake and leads each allow five requests per IP per hour. Report creation allows 60. Email delivery allows three attempts per destination per day. Direct Node trusts socket peers unless `TRUST_PROXY_HOPS` is configured for a known reverse proxy. An hourly SHA-256 hash identifies the IP bucket. A conditional SQL upsert enforces the limit across concurrent requests. The schema limits individual private fields and checks lead intent values. A unique `(report_id, email, intent)` constraint and a Resend `Idempotency-Key` protect retries, while Resend acceptance is verified from the returned email ID before marking `emailed=true`. Intake has a 15-second timeout and email a 10-second timeout. Budget exhaustion and provider errors return the visitor to the manual form.
+Intake and leads each allow five requests per IP per hour. Report creation allows 60. Email delivery allows three attempts per destination per day. Direct Node trusts socket peers unless `TRUST_PROXY_HOPS` is configured for a known reverse proxy. An hourly SHA-256 hash identifies the IP bucket. A conditional SQL upsert enforces the limit across concurrent requests. The schema limits individual private fields and checks lead intent values. A unique `(report_id, email, intent)` constraint protects lead retries, while Brevo acceptance is verified from the returned `messageId` before marking `emailed=true`. Intake has a 15-second timeout and email a 10-second timeout. Budget exhaustion and provider errors return the visitor to the manual form.
 
 ## At 10,000 reports a day
 
@@ -45,7 +45,7 @@ Queue delivery in a transactional outbox and record bounces separately from prov
 
 ## Stack rationale
 
-Express was retained because it provides a small server boundary around the existing React and TypeScript code without introducing a separate runtime. PostgreSQL provides durable reports and conditional atomic quota upserts across concurrent workers. PGlite is intentionally used for local and test databases, with the same migration SQL kept as close as practical to PostgreSQL. Vite is retained for optimized static assets and server-side HTML transformation. OpenAI and Resend are isolated behind server endpoints so browser bundles never receive provider secrets.
+Express was retained because it provides a small server boundary around the existing React and TypeScript code without introducing a separate runtime. PostgreSQL provides durable reports and conditional atomic quota upserts across concurrent workers. PGlite is intentionally used for local and test databases, with the same migration SQL kept as close as practical to PostgreSQL. Vite is retained for optimized static assets and server-side HTML transformation. OpenAI and Brevo are isolated behind server endpoints so browser bundles never receive provider secrets.
 
 ## Privacy and security decisions
 
@@ -68,4 +68,4 @@ Express was retained because it provides a small server boundary around the exis
 
 ## Deployment status
 
-The architecture is implemented, but deployment evidence is incomplete. The repository has a Render blueprint and a public GitHub Pages browser build. A full-stack public URL, production database, live OpenAI key and live verified Resend sender have not been provided or verified.
+The architecture is implemented, but deployment evidence is incomplete. The repository has a Render blueprint and a public GitHub Pages browser build. A full-stack public URL, production database, live OpenAI key and live verified Brevo sender have not been provided or verified.
