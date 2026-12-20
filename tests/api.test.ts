@@ -112,7 +112,15 @@ test("intake reconciles actual usage, retains uncertain failure reservations, en
         {
           finishReason: "STOP",
           content: {
-            parts: [{ text: JSON.stringify({ lines: [{ ...sample, inferred: [] }] }) }],
+            parts: [
+              {
+                text: JSON.stringify({
+                  lines: [
+                    { ...sample, requests: "40,000", inferred: ["input", "output"] },
+                  ],
+                }),
+              },
+            ],
           },
         },
       ],
@@ -137,6 +145,10 @@ test("intake reconciles actual usage, retains uncertain failure reservations, en
       }),
     });
     assert.equal(okRes.status, 200);
+    const okPayload = (await okRes.json()) as {
+      lines: Array<{ requests: number }>;
+    };
+    assert.equal(okPayload.lines[0].requests, 40000);
     const usedAfterSuccess = (
       await db.query<{ used: number }>(
         "SELECT used FROM quotas WHERE bucket=$1 AND period=$2",

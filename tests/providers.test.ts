@@ -55,6 +55,44 @@ test("structured provider request parses two jobs and marks uncertain estimates"
   assert.equal(result.lines[1].requests, 200000);
   assert.equal(result.lines[0].requests, 40000);
 });
+test("Gemini formatted request count reaches the editable intake shape", async () => {
+  globalThis.fetch = async (target, opts) => {
+    assert.equal(
+      target,
+      `https://generativelanguage.googleapis.com/v1beta/models/${intakeModel}:generateContent`,
+    );
+    const payload = JSON.parse(String(opts?.body));
+    assert.equal(payload.generationConfig.responseJsonSchema.properties.lines.items.properties.requests.minimum, 1);
+    assert.equal(payload.generationConfig.responseJsonSchema.properties.lines.items.properties.requests.maximum, 1_000_000_000);
+    return Response.json({
+      candidates: [
+        {
+          finishReason: "STOP",
+          content: {
+            parts: [
+              JSON.stringify({
+                lines: [
+                  {
+                    ...sample,
+                    requests: "40,000",
+                    inferred: ["model", "input", "output"],
+                  },
+                ],
+              }),
+            ].map((text) => ({ text })),
+          },
+        },
+      ],
+    });
+  };
+  const result = await extract(
+    "We run 40,000 monthly support chats on GPT-4o",
+    "test-fixture",
+  );
+  assert.equal(result.lines.length, 1);
+  assert.equal(result.lines[0].requests, 40000);
+  assert.equal(result.lines[0].inferred?.length, 3);
+});
 test("refused, truncated, malformed and unavailable provider replies fail extraction", async () => {
   for (const body of [
     { candidates: [] },

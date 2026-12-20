@@ -22,6 +22,31 @@ test("validated multi-job output preserves inferred and explicit fields", () => 
   assert.deepEqual(r.lines[0].inferred, ["input", "output"]);
   assert.equal(r.lines[1].prefix, 0);
 });
+test("formatted monthly request counts normalize to validated integers", () => {
+  for (const [value, expected] of [
+    ["40,000", 40000],
+    ["40k", 40000],
+    ["100,000", 100000],
+  ] as const) {
+    const r = parseIntake(
+      JSON.stringify({
+        lines: [{ ...row, requests: value }],
+      }),
+    );
+    assert.equal(r.lines[0].requests, expected);
+  }
+});
+test("invalid formatted request counts fail strict validation instead of receiving defaults", () => {
+  for (const value of ["many", "-40k", "0", "", null]) {
+    assert.throws(() =>
+      parseIntake(
+        JSON.stringify({
+          lines: [{ ...row, requests: value }],
+        }),
+      ),
+    );
+  }
+});
 test("rejects malformed, refused, empty, and oversized responses", () => {
   for (const s of [
     "no",
