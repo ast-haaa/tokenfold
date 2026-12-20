@@ -1,13 +1,10 @@
 import { useEffect, useState } from "react";
 import {
-  ArrowRight,
   ArrowUpRight,
   AudioLines,
-  LockKeyhole,
   Menu,
   X,
   CheckCheck,
-  Fingerprint,
 } from "lucide-react";
 import type { ReactNode } from "react";
 export const money = (n: number) =>
@@ -156,38 +153,22 @@ export function Hero() {
   return (
     <section className="hero">
       <div className="hero-copy">
-        <div className="eyebrow">
-          <span className="tiny-line" /> DETERMINISTIC LLM COST ANALYSIS
-        </div>
         <h1>
-          Find the lowest-cost model mix for every workload.
+          Find the lowest-cost model mix.
         </h1>
         <p>
-          Compare provider prices, caching and batch discounts to calculate a reproducible monthly estimate.
+          Compare models and estimate your monthly LLM cost.
         </p>
         <div className="hero-actions">
           <a className="hero-primary" href="#workload" onClick={(e) => {
             e.preventDefault();
-            document.getElementById("workload")?.scrollIntoView({ behavior: "smooth", block: "start" });
+            document.getElementById("workload")?.scrollIntoView({ block: "start" });
             document.querySelector<HTMLInputElement>("#workload input")?.focus();
           }}>
-            Analyze a workload <ArrowRight size={16} />
+            Analyze workload
           </a>
-          <Link href="/example" className="hero-secondary">View example report <ArrowUpRight size={15} /></Link>
-        </div>
-        <div className="hero-facts" aria-label="Product attributes">
-          <span><Fingerprint />No sign-up required</span>
-          <i />
-          <span><LockKeyhole />Draft stays in your browser</span>
         </div>
       </div>
-      <img
-        className="hero-art"
-        src={import.meta.env.BASE_URL + "tokens.webp"}
-        alt=""
-        width="670"
-        height="300"
-      />
     </section>
   );
 }

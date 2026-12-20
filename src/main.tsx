@@ -115,11 +115,6 @@ function Library() {
         {!rows.length && (
           <p>No matching models. Try another name or provider.</p>
         )}
-        <p className="fine">
-          DeepSeek lists two distinct direct-API models at peak rates. Mistral
-          Small 4 and Ministral 3B do not list cached input discounts. GPT-4o is
-          included for existing workloads.
-        </p>
       </div>
     </main>
   );
@@ -127,38 +122,28 @@ function Library() {
 function Methodology() {
   return (
     <main className="wrap main info">
-      <div className="eyebrow">
-        <BookOpen size={15} /> CALCULATION GUIDE
-      </div>
-      <h1>
-        Behind the <em>numbers.</em>
-      </h1>
-      <p>Each estimate follows the same reproducible calculation.</p>
+      <h1>Calculation</h1>
       <section className="panel guide">
         {[
           [
-            "Establish the baseline",
-            "Requests × (input tokens × input price + output tokens × output price) ÷ one million. The baseline assumes standard, uncached text traffic. Include billed reasoning tokens in your output average. Tool fees, taxes, credits and regional premiums are outside this estimate.",
+            "Baseline",
+            "Monthly requests × (input tokens × input price + output tokens × output price) ÷ one million.",
           ],
           [
-            "Choose a model or split traffic",
-            "We rank models by estimated serving cost after cache and batch eligibility, subject to a task-specific quality floor. Frontier keeps every request at the frontier tier. For other floors we also test keeping difficult requests on your current model and routing routine ones to a small model. The cheaper eligible plan wins.",
+            "Model selection",
+            "The lowest-cost eligible model or split plan wins.",
           ],
           [
-            "Estimate prefix reuse",
-            "We assume an 80% warm hit rate on the repeated prefix, capped to allow at least one cold write per traffic pool. The remainder uses the model’s write price. A prefix must meet the catalog threshold. Check hit rates in your own telemetry.",
+            "Caching",
+            "The engine assumes an 80% warm-hit rate for qualifying repeated prefixes.",
           ],
           [
-            "Apply batch pricing",
-            "For the share of requests that can wait, providers that allow combined batch and prompt caching (Anthropic and Google Gemini) apply both cleanly without double-counting. OpenAI and Mistral select the cheaper of ordinary batch or cached online per deferred pool, and DeepSeek and Together AI text endpoints apply no batch discount.",
+            "Batch",
+            "Discounts apply only when a provider supports the traffic mode.",
           ],
           [
-            "Price the optional commitment",
-            "A fictional Meterline agreement reduces the remaining bill by 20%. Enable it in the builder to include it in the headline. Your report always shows the dollar value separately.",
-          ],
-          [
-            "Validate quality on your own examples",
-            "Tiers translate provider guidance into a starting point for evaluation. Try representative prompts including your costliest failures, review blinded outputs, and check latency before changing production traffic.",
+            "Commitment",
+            "The optional 20% Meterline commitment is hypothetical and applied last.",
           ],
         ].map(([title, body], i) => (
           <article key={title}>

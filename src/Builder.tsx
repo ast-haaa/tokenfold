@@ -5,13 +5,9 @@ import {
   ChartNoAxesColumnIncreasing,
   Check,
   ChevronDown,
-  CircleDollarSign,
   Copy,
-  FileText,
-  Gauge,
   Layers3,
   ListFilter,
-  LockKeyhole,
   Plus,
   SlidersHorizontal,
   Sparkles,
@@ -38,7 +34,6 @@ import { charges } from "../shared/engine.ts";
 import {
   count,
   Hero,
-  Link,
   money,
   navigate,
   Notice,
@@ -240,9 +235,6 @@ function Editor({
           </Select>
         </Field>
       </div>
-      <p className="field-help">
-        Quality sets the minimum model tier: frontier preserves more capable models, balanced allows a cost-effective trade-off, and economy favors the cheapest eligible option.
-      </p>
       <div className="grid2 ranges">
         {(["prefix", "batch"] as const).map((key) => (
           <label key={key}>
@@ -529,28 +521,7 @@ export default function Builder() {
                     : "Generate savings report"}
                 <ArrowRight size={17} />
               </button>
-              <small>
-                <LockKeyhole size={12} />
-                No email required
-              </small>
             </div>
-          </div>
-          <div className="includes">
-            <div className="caps">INSIDE YOUR REPORT</div>
-            <p>
-              <Gauge />
-              Task-matched model comparisons
-            </p>
-            <p>
-              <CircleDollarSign />
-              Monthly and annual savings
-            </p>
-            <p>
-              <FileText />A shareable cost breakdown
-            </p>
-            <Link href="/example">
-              View example report <ArrowRight size={14} />
-            </Link>
           </div>
           <label className="committed">
             <input
@@ -562,35 +533,6 @@ export default function Builder() {
           </label>
         </aside>
       </div>
-      <p className="publication">
-        Generating creates a public link with models, volumes, and savings. Your
-        description stays out of the report.
-      </p>
-      <section className="faq-section" aria-labelledby="faq-title">
-        <div>
-          <div className="eyebrow">COMMON QUESTIONS</div>
-          <h2 id="faq-title">Before you analyze</h2>
-        </div>
-        <div className="faq-list">
-          {[
-            ["Is my data stored?",
-              "The draft stays in this browser. A generated report stores only workload values, model choices and estimates in a public snapshot accessible to anyone with its link."],
-            ["How accurate are the calculations?",
-              "Costs use the dated provider rate card and the same reproducible arithmetic for every report. Actual bills vary with telemetry, reasoning tokens, regional rates and tool fees."],
-            ["What if I do not know my token counts?",
-              "Use provider usage logs for the most accurate values. Otherwise enter a reasonable estimate manually or describe the workload in plain English and review the inferred fields."],
-            ["Could a cheaper model reduce quality?",
-              "Quality tiers set a minimum starting point, not a guarantee. Test the recommended model on representative prompts and your costliest failure cases before migration."],
-            ["Is a Meterline commitment real?",
-              "No. The optional 20% commitment is a clearly labeled hypothetical added after technical savings; it does not imply a purchasable offer or a live contract."],
-          ].map(([question, answer]) => (
-            <details key={question}>
-              <summary>{question}</summary>
-              <p>{answer}</p>
-            </details>
-          ))}
-        </div>
-      </section>
     </main>
   );
 }

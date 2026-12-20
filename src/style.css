@@ -1608,3 +1608,90 @@ body {
     font-size: 34px;
   }
 }
+
+/* Simplified launch UI */
+.hero {
+  min-height: 150px;
+  padding: 26px 30px;
+  background: #f1f4ed;
+}
+.hero h1 {
+  max-width: none;
+  margin: 0 0 7px;
+  font-size: clamp(40px, 4.5vw, 62px);
+}
+.hero p {
+  max-width: 520px;
+  font-size: 14px;
+}
+.hero-actions {
+  margin-top: 14px;
+}
+.hero-primary {
+  min-height: 40px;
+  padding: 9px 14px;
+}
+.hero-art,
+.hero-facts,
+.hero-secondary {
+  display: none;
+}
+.studio {
+  margin-top: 20px;
+}
+.publication,
+.faq-section,
+.field-help,
+.includes {
+  display: none;
+}
+.summary-bottom {
+  padding-bottom: 14px;
+}
+.report-head {
+  padding-top: 8px;
+  padding-bottom: 18px;
+}
+.panel,
+.metrics,
+.builder-card,
+.summary,
+.includes {
+  border-radius: 8px;
+}
+.provenance {
+  align-items: center;
+  padding-block: 16px;
+}
+.provenance h2 {
+  font-size: 17px;
+  margin: 3px 0;
+}
+.provenance .fine {
+  margin: 0;
+}
+.info h1 {
+  font-size: 52px;
+  margin-bottom: 18px;
+}
+.guide article {
+  padding: 12px 0;
+}
+@media (max-width: 760px) {
+  .hero {
+    min-height: 150px;
+    padding: 22px;
+  }
+  .hero h1 {
+    font-size: 44px;
+  }
+  .studio aside {
+    display: block;
+  }
+  .metrics {
+    margin-bottom: 16px;
+  }
+  .provenance {
+    padding: 15px;
+  }
+}

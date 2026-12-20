@@ -433,24 +433,14 @@ export default function ReportPage({ id }: { id?: string }) {
             <span>Hypothetical committed capacity</span>
             <b>{r.committed ? `−${money(r.levers.commitment)}` : `${money(r.commitmentOpportunity)} potential`}</b>
           </div>
-          <p className="fine">
-            Optimization order: model or routing selection, prompt caching,
-            batch processing, then the optional commitment. Non-stacking
-            providers choose the cheaper cache or batch path per deferred pool.
-          </p>
-          <Link href="/methodology">
-            See assumptions <ArrowUpRight size={14} />
-          </Link>
         </aside>
       </div>
       <section className="provenance panel" aria-labelledby="pricing-sources">
         <div>
-          <div className="eyebrow">PRICING & ASSUMPTIONS</div>
-          <h2 id="pricing-sources">Source snapshot</h2>
+          <div className="eyebrow">SOURCES</div>
+          <h2 id="pricing-sources">Pricing verified {r.catalogVersion ?? checked}</h2>
           <p className="fine">
-            Catalog verified {r.catalogVersion ?? checked}. Estimates assume USD,
-            uncached baseline traffic, published text-token rates and the token
-            volumes entered above.
+            USD · published text-token rates
           </p>
         </div>
         <div className="source-list">
