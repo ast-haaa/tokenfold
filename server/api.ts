@@ -70,7 +70,7 @@ export function api(
       .object({ description: z.string().trim().min(8).max(2000) })
       .strict()
       .parse(req.body);
-    const key = process.env.OPENAI_API_KEY;
+    const key = process.env.GEMINI_API_KEY;
     if (!key) {
       res.status(503).json({
         error: "AI intake is off. Enter your workload in the manual form.",
@@ -116,7 +116,7 @@ export function api(
       res.json(data);
     } catch (err) {
       // Conservative policy: keep worst-case reservation when provider charge is uncertain.
-      console.error("OpenAI intake failed", {
+      console.error("Gemini intake failed", {
         error: err instanceof Error ? err.message : "Unknown provider error",
       });
       const providerStatus =

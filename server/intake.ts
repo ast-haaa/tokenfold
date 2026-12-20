@@ -1,10 +1,14 @@
 import { byId } from "../shared/catalog.ts";
 import { z } from "zod";
 import { fields, intakeSchema } from "../shared/schema.ts";
-export const intakeModel = "gpt-5.4-mini";
+export const getIntakeModel = () =>
+  process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
+export const intakeModel = getIntakeModel();
 export const MAX_PAYLOAD_BYTES = 16_000;
 export const MAX_COMPLETION_TOKENS = 1_600;
 export const FRAMING_TOKEN_HEADROOM = 4_000;
+// Conservative paid-model guard rates remain independent of free Gemini usage.
+// They keep each reservation below the mandatory $5 daily application cap.
 export const INTAKE_INPUT_RATE_PER_1M = 0.75;
 export const INTAKE_CACHED_RATE_PER_1M = 0.075;
 export const INTAKE_OUTPUT_RATE_PER_1M = 4.5;
@@ -46,54 +50,46 @@ export interface PreparedIntake {
   bytes: number;
   maxInputTokens: number;
   worstCaseMicros: number;
+  model: string;
 }
 const usageSchema = z.object({
-  prompt_tokens: z.number().int().nonnegative(),
-  completion_tokens: z.number().int().nonnegative(),
-  total_tokens: z.number().int().nonnegative().optional(),
-  prompt_tokens_details: z
-    .object({
-      cached_tokens: z.number().int().nonnegative().optional(),
-    })
-    .optional(),
+  promptTokenCount: z.number().int().nonnegative().optional(),
+  candidatesTokenCount: z.number().int().nonnegative().optional(),
+  thoughtsTokenCount: z.number().int().nonnegative().optional(),
+  totalTokenCount: z.number().int().nonnegative().optional(),
+  cachedContentTokenCount: z.number().int().nonnegative().optional(),
 });
 export function usageCostMicros(rawUsage: unknown): number | null {
   const parsed = usageSchema.safeParse(rawUsage);
-  if (!parsed.success) return null;
-  const {
-    prompt_tokens,
-    completion_tokens,
-    total_tokens,
-    prompt_tokens_details,
-  } = parsed.data;
-  const cached = Math.min(
-    prompt_tokens,
-    prompt_tokens_details?.cached_tokens ?? 0,
-  );
-  const uncached = prompt_tokens - cached;
-  const unaccounted =
-    total_tokens !== undefined &&
-    total_tokens > prompt_tokens + completion_tokens
-      ? total_tokens - (prompt_tokens + completion_tokens)
-      : 0;
-  return Math.ceil(
-    uncached * INTAKE_INPUT_RATE_PER_1M +
-      cached * INTAKE_CACHED_RATE_PER_1M +
-      (completion_tokens + unaccounted) * INTAKE_OUTPUT_RATE_PER_1M,
-  );
+  if (
+    !parsed.success ||
+    parsed.data.promptTokenCount === undefined &&
+      parsed.data.candidatesTokenCount === undefined &&
+      parsed.data.thoughtsTokenCount === undefined
+  ) {
+    return null;
+  }
+  // Gemini free-tier API requests use no billed input/output token cost.
+  // Keep zero-cost actual usage reconciliation separate from the $5 app guard.
+  return 0;
 }
 export function prepareIntake(description: string): PreparedIntake {
+  const model = getIntakeModel();
   const payload = {
-    model: intakeModel,
-    messages: [
-      { role: "system", content: prompt },
-      { role: "user", content: description },
+    systemInstruction: {
+      parts: [{ text: prompt }],
+    },
+    contents: [
+      {
+        role: "user",
+        parts: [{ text: description }],
+      },
     ],
-    reasoning_effort: "none",
-    max_completion_tokens: MAX_COMPLETION_TOKENS,
-    response_format: {
-      type: "json_schema",
-      json_schema: { name: "workload", strict: true, schema: outputSchema },
+    generationConfig: {
+      temperature: 0,
+      maxOutputTokens: MAX_COMPLETION_TOKENS,
+      responseMimeType: "application/json",
+      responseJsonSchema: outputSchema,
     },
   };
   const body = JSON.stringify(payload);
@@ -107,7 +103,7 @@ export function prepareIntake(description: string): PreparedIntake {
     maxInputTokens * INTAKE_INPUT_RATE_PER_1M +
       MAX_COMPLETION_TOKENS * INTAKE_OUTPUT_RATE_PER_1M,
   );
-  return { body, bytes, maxInputTokens, worstCaseMicros };
+  return { body, bytes, maxInputTokens, worstCaseMicros, model };
 }
 export function parseIntake(content: string) {
   return intakeSchema.parse(JSON.parse(content));
@@ -117,22 +113,25 @@ export async function executeIntake(prepared: PreparedIntake, key: string) {
   let lastError: unknown = null;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      res = await fetch("https://api.openai.com/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          Authorization: "Bearer " + key,
-          "Content-Type": "application/json",
+      res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(prepared.model)}:generateContent`,
+        {
+          method: "POST",
+          headers: {
+            "x-goog-api-key": key,
+            "Content-Type": "application/json",
+          },
+          body: prepared.body,
+          signal: AbortSignal.timeout(15000),
         },
-        body: prepared.body,
-        signal: AbortSignal.timeout(15000),
-      });
+      );
       if (
         res.ok ||
         ![429, 500, 502, 503, 504].includes(res.status)
       ) {
         break;
       }
-      lastError = new Error(`OpenAI transient HTTP ${res.status}`);
+      lastError = new Error(`Gemini transient HTTP ${res.status}`);
     } catch (error) {
       lastError = error;
       res = null;
@@ -157,27 +156,37 @@ export async function executeIntake(prepared: PreparedIntake, key: string) {
     } catch {
       providerDetail = responseText.replace(/\s+/g, " ").trim();
     }
-    console.error("OpenAI intake provider rejected request", {
+    console.error("Gemini intake provider rejected request", {
       status: res.status,
       detail: providerDetail.slice(0, 240),
     });
     throw new Error(`Intake unavailable (${res.status})`);
   }
-  const raw = (await res.json()) as { usage?: unknown };
+  const raw = (await res.json()) as {
+    candidates?: Array<{
+      finishReason?: string;
+      content?: { parts?: Array<{ text?: string }> };
+    }>;
+    usageMetadata?: unknown;
+  };
   const body = z
     .object({
       choices: z
-        .array(
-          z.object({
-            finish_reason: z.literal("stop"),
-            message: z.object({ content: z.string().min(1) }),
-          }),
-        )
-        .min(1),
+        .array(z.object({ finish_reason: z.literal("STOP") }))
+        .length(1),
     })
-    .parse(raw);
-  const data = parseIntake(body.choices[0].message.content);
-  return { data, actualMicros: usageCostMicros(raw?.usage) };
+    .parse({
+      choices: (raw.candidates ?? [])
+        .slice(0, 1)
+        .map((candidate) => ({ finish_reason: candidate.finishReason ?? "" })),
+    });
+  const candidate = raw.candidates?.[0];
+  const content = candidate?.content?.parts
+    ?.map((part) => part.text ?? "")
+    .join("");
+  if (!body.choices.length || !content) throw new Error("Intake unavailable");
+  const data = parseIntake(content);
+  return { data, actualMicros: usageCostMicros(raw.usageMetadata) };
 }
 export async function extract(description: string, key: string) {
   const prepared = prepareIntake(description);

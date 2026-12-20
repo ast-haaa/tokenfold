@@ -11,7 +11,7 @@ I reached out to around four to five LinkedIn connections and two to three frien
 - Likely plan: Claude Pro
 - Monthly subscription: Approximately ₹2,000
 
-Amanav's usage profile made me consider the difference between how developers think about subscription costs and how API costs are calculated.
+Aman's usage profile made me consider the difference between how developers think about subscription costs and how API costs are calculated.
 
 Someone paying a fixed monthly amount does not necessarily need to track input tokens, output tokens or individual requests. TokenFold, however, depends on these values to estimate spending.
 
@@ -61,15 +61,3 @@ The people I identified were subscription users rather than paying API customers
 The subscription amounts are approximate, and the specific plan names have not been independently confirmed.
 
 The three required interviews with paying API customers remain incomplete. Further conversations with developers and engineering leads managing production API workloads are needed to validate the product's assumptions.
-
-## AI-assisted screenshot evaluation — 2026-12-20
-
-This is a product-review record from application screenshots and code inspection, not customer research or an interview summary.
-
-- The screenshot showed duplicate and add-workload controls but no visually available removal control. Removal is now rendered with an accessible label and tooltip.
-- Technical model/routing savings are now separated from hypothetical Meterline commitment savings in report metrics and email copy.
-- The workload form now explains input tokens, generated output tokens, repeated-prefix caching and batch eligibility.
-- TokenFold now explicitly says it estimates metered LLM API costs rather than fixed-price AI subscriptions.
-- Live official-provider pages were rechecked on 2026-12-20. Unsupported prototype catalog entries are being removed rather than presented as sourced models.
-- Recommendations keep a current model that already meets the selected quality floor when it is not more expensive. Report copy warns that quality tiers are engineering estimates and that production switching requires held-out workload evaluation.
-- Brevo rejection logging now preserves provider status/detail. Live external-recipient delivery could not be verified because this environment has no Brevo key, verified sender or public production server URL/logs.

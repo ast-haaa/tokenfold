@@ -92,8 +92,8 @@ test("intake reconciles actual usage, retains uncertain failure reservations, en
   await new Promise<void>((ok) => server.once("listening", ok));
   const origin = "http://127.0.0.1:" + (server.address() as AddressInfo).port;
   const originalFetch = globalThis.fetch;
-  const originalKey = process.env.OPENAI_API_KEY;
-  process.env.OPENAI_API_KEY = "test-key";
+  const originalKey = process.env.GEMINI_API_KEY;
+  process.env.GEMINI_API_KEY = "test-key";
   let upstreamMode: "ok" | "error" | "slow_ok" = "ok";
   globalThis.fetch = async (input, init) => {
     const url =
@@ -108,15 +108,18 @@ test("intake reconciles actual usage, retains uncertain failure reservations, en
       await new Promise((r) => setTimeout(r, 40));
     }
     return Response.json({
-      choices: [
+      candidates: [
         {
-          finish_reason: "stop",
-          message: {
-            content: JSON.stringify({ lines: [{ ...sample, inferred: [] }] }),
+          finishReason: "STOP",
+          content: {
+            parts: [{ text: JSON.stringify({ lines: [{ ...sample, inferred: [] }] }) }],
           },
         },
       ],
-      usage: { prompt_tokens: 1000, completion_tokens: 100 },
+      usageMetadata: {
+        promptTokenCount: 1000,
+        candidatesTokenCount: 100,
+      },
     });
   };
   try {
@@ -140,7 +143,7 @@ test("intake reconciles actual usage, retains uncertain failure reservations, en
         [DAILY_BUDGET_BUCKET, day],
       )
     ).rows[0].used;
-    assert.equal(usedAfterSuccess, Math.ceil(1000 * 0.75 + 100 * 4.5));
+    assert.equal(usedAfterSuccess, 0);
 
     // 2. Failed upstream call keeps conservative worst-case reservation.
     upstreamMode = "error";
@@ -227,8 +230,8 @@ test("intake reconciles actual usage, retains uncertain failure reservations, en
     assert.equal(manual.status, 201);
   } finally {
     globalThis.fetch = originalFetch;
-    if (originalKey === undefined) delete process.env.OPENAI_API_KEY;
-    else process.env.OPENAI_API_KEY = originalKey;
+    if (originalKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = originalKey;
     await new Promise<void>((ok) => server.close(() => ok()));
     await db.close();
   }
@@ -581,12 +584,12 @@ test("report creation, private lead capture, public read, PNG and disabled intak
       body: JSON.stringify(body),
     });
   const keys = [
-    process.env.OPENAI_API_KEY,
+    process.env.GEMINI_API_KEY,
     process.env.BREVO_API_KEY,
     process.env.EMAIL_FROM,
     process.env.EMAIL_FROM_NAME,
   ];
-  delete process.env.OPENAI_API_KEY;
+  delete process.env.GEMINI_API_KEY;
   delete process.env.BREVO_API_KEY;
   delete process.env.EMAIL_FROM;
   delete process.env.EMAIL_FROM_NAME;
@@ -648,7 +651,7 @@ test("report creation, private lead capture, public read, PNG and disabled intak
       400,
     );
   } finally {
-    if (keys[0]) process.env.OPENAI_API_KEY = keys[0];
+    if (keys[0]) process.env.GEMINI_API_KEY = keys[0];
     if (keys[1]) process.env.BREVO_API_KEY = keys[1];
     if (keys[2]) process.env.EMAIL_FROM = keys[2];
     if (keys[3]) process.env.EMAIL_FROM_NAME = keys[3];

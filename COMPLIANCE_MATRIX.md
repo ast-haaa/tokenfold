@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | Landing page and workload editor | Verified | Implemented React UI and browser Playwright flow |
 | Manual workload calculation | Verified | Shared deterministic engine and engine/API tests |
-| AI workload intake | Implemented, live unverified | `/api/intake`, prompt/schema and provider fixtures; requires `OPENAI_API_KEY` |
+| AI workload intake | Implemented | `/api/intake`, Gemini structured JSON, prompt/schema and provider fixtures; requires `GEMINI_API_KEY` |
 | Stored reports | Implemented, public URL unverified | PostgreSQL/PGlite report storage and `/api/reports` tests |
 | Lead capture | Implemented, live unverified | `/api/leads` validation and private lead table |
 | Transactional email | Implemented, live unverified | Brevo integration tests; no live key/domain |

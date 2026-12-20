@@ -402,6 +402,8 @@ textarea:focus {
   outline: 2px solid #537e58;
   outline-offset: 1px;
 }
+.field small.field-help,
+.ranges small.range-help,
 .field-help,
 .range-help {
   display: block;
@@ -409,6 +411,9 @@ textarea:focus {
   font-size: 11px;
   line-height: 1.35;
   color: #637064;
+  background: transparent;
+  border-radius: 0;
+  padding: 0;
 }
 .range-help {
   margin-top: 2px;

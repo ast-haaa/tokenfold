@@ -180,9 +180,10 @@ await writeFile("MODEL_TIERS.md", tiers);
 const prompts = [
   "# Plain-English intake",
   "",
-  "The only inference call uses the pinned OpenAI model " +
+  "The only inference call uses the configurable Gemini model " +
+    "`GEMINI_MODEL`, defaulting to " +
     intakeModel +
-    ". It sends one system message and one user message with no tools or retrieval. All math is deterministic.",
+    ". It sends a system instruction and user prompt with structured JSON output and no tools or retrieval. All cost math remains deterministic.",
   "",
   "## Exact system message",
   "",
@@ -196,7 +197,7 @@ const prompts = [
   "",
   "## Structured output",
   "",
-  "The request uses response_format.type=json_schema, name=workload, strict=true, reasoning_effort=none and max_completion_tokens=1600. The exact supplied schema follows.",
+  "The Gemini request uses responseMimeType=application/json, responseJsonSchema=workload, temperature=0 and maxOutputTokens=1600. The exact supplied schema follows.",
   "",
   "~~~json",
   JSON.stringify(outputSchema, null, 2),

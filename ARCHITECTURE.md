@@ -8,7 +8,7 @@ flowchart LR
   Editor --> Draft[Local browser draft]
   Editor -->|optional description| Intake[Intake endpoint]
   Intake -->|reserve daily allowance| DB[(PostgreSQL)]
-  Intake -->|bounded structured request| AI[OpenAI]
+  Intake -->|bounded structured request| AI[Gemini Developer API]
   AI --> Validator[Zod validation]
   Validator --> Review[Editable inferred fields]
   Review --> Editor
@@ -35,7 +35,7 @@ Apply caching and batch pricing cleanly per traffic pool without double-counting
 
 ## Bounded intake and abuse controls
 
-Intake accepts 2,000 description characters inside a 20 KB JSON body. Before budget reservation or transmission, serialised upstream requests must fit within 16,000 UTF-8 bytes. Using byte-length as a conservative BPE token upper bound plus 4,000 framing tokens (`<= 20,000` input tokens) and `max_completion_tokens=1,600` (`reasoning_effort=none`) bounds worst-case cost at $0.0222 (`22,200` microdollars) per request at $0.75/$4.50 per million. An atomic SQL upsert reserves worst-case microdollars against a $5.00 (`5,000,000` microdollars) UTC daily cap before calling OpenAI. When OpenAI returns valid `usage`, the server atomically reconciles the reservation to actual token spend; timeouts, errors, or missing `usage` retain the full worst-case charge conservatively. [Model pricing](https://developers.openai.com/api/docs/models/gpt-5.4-mini)
+Intake accepts 2,000 description characters inside a 20 KB JSON body. Gemini structured output is sent through the server only, using `GEMINI_API_KEY` and a configurable `GEMINI_MODEL` defaulting to `gemini-3.5-flash-lite`. Before budget reservation or transmission, serialised upstream requests must fit within 16,000 UTF-8 bytes. The provider call has a 15-second timeout and one retry for transient upstream failures. An atomic SQL upsert reserves worst-case cost against the existing $5.00 (`5,000,000` microdollars) UTC daily cap before Gemini is called. Free-tier Gemini usage reconciles the reservation to zero actual billable cost; timeouts, errors or missing usage retain the conservative reservation. [Gemini model](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite)
 
 Intake and leads each allow five requests per IP per hour. Report creation allows 60. Email delivery allows three attempts per destination per day. Direct Node trusts socket peers unless `TRUST_PROXY_HOPS` is configured for a known reverse proxy. An hourly SHA-256 hash identifies the IP bucket. A conditional SQL upsert enforces the limit across concurrent requests. The schema limits individual private fields and checks lead intent values. A unique `(report_id, email, intent)` constraint protects lead retries, while Brevo acceptance is verified from the returned `messageId` before marking `emailed=true`. Intake has a 15-second timeout and email a 10-second timeout. Budget exhaustion and provider errors return the visitor to the manual form.
 
@@ -45,7 +45,7 @@ Queue delivery in a transactional outbox and record bounces separately from prov
 
 ## Stack rationale
 
-Express was retained because it provides a small server boundary around the existing React and TypeScript code without introducing a separate runtime. PostgreSQL provides durable reports and conditional atomic quota upserts across concurrent workers. PGlite is intentionally used for local and test databases, with the same migration SQL kept as close as practical to PostgreSQL. Vite is retained for optimized static assets and server-side HTML transformation. OpenAI and Brevo are isolated behind server endpoints so browser bundles never receive provider secrets.
+Express was retained because it provides a small server boundary around the existing React and TypeScript code without introducing a separate runtime. PostgreSQL provides durable reports and conditional atomic quota upserts across concurrent workers. PGlite is intentionally used for local and test databases, with the same migration SQL kept as close as practical to PostgreSQL. Vite is retained for optimized static assets and server-side HTML transformation. Gemini and Brevo are isolated behind server endpoints so browser bundles never receive provider secrets.
 
 ## Privacy and security decisions
 
@@ -54,7 +54,7 @@ Express was retained because it provides a small server boundary around the exis
 - AI descriptions are sent only to the server; the browser must not receive an API key.
 - Intake bodies are bounded, schemas are strict, and provider responses are validated again before browser review.
 - IP buckets are hourly SHA-256 identifiers, not stored raw addresses.
-- The `$5.00` daily OpenAI cap is reserved atomically before provider calls and reconciled when usage is known.
+- The `$5.00` daily AI provider cap is reserved atomically before Gemini calls and reconciled when usage is known.
 - Providers, data and database errors use generic public messages; private provider/error details remain server-side.
 
 ## Concrete 10,000-report scaling plan
