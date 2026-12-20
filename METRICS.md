@@ -1,13 +1,45 @@
-# Measuring a tool people use when the bill changes
+# Metrics
 
-The North Star is the monthly count of distinct companies that book a savings review after completing a report with at least $1,000 in estimated monthly technical savings. Exclude the optional commitment when determining qualification. Deduplicate by verified company domain or CRM account after consent. Count a booked meeting once, even if three coworkers share the same report. This connects the calculator to Meterline’s pipeline and leaves low-spend users free to use it without identifying themselves.
+## North Star
 
-## Three inputs
+**Monthly reports that produce a qualified lead:** the number of distinct, valid reports whose authors voluntarily submit a lead for a paid-consumption use case. A qualified lead should be a separate person or company, not another share-link view. This reflects genuine user value because the user has completed a report and chosen further help.
 
-1. **Completed reports per 100 new calculator visitors.** Record a completion when storage returns a report ID. A second click on the same report should not count as another person acquired.
-2. **Share of completed reports above the qualification threshold.** Split by acquisition source and task. An increase should follow a change in audience mix or audited rates. Review the cost assumptions any time the distribution shifts sharply.
-3. **Qualified call requests that become booked meetings within 14 days.** This measures the handoff from an engineer asking for help to a scheduled discussion. Let the booking system confirm the meeting.
+No North Star volume is currently recorded; this is a proposed measure.
 
-First instrument report creation, share-link copy, lead intent and booking confirmation. Join them using the opaque report ID and a random first-party session identifier. Keep workload descriptions and contact details out of analytics. Only the reports and lead-intent records currently exist in the product. Campaign attribution and confirmed booking events are proposed instrumentation.
+## Supporting metrics
 
-After 200 distinct report authors, fewer than two qualified call requests would justify changing direction. Inspect whether the traffic contains teams with material spend, whether their quality requirements make migration plausible, and where qualified readers leave. If users save useful reports but rarely want a call, test price-change alerts as the next commercial touchpoint.
+- **Workload submissions:** distinct manual or Gemini intake submissions. Formula: successful `POST /api/intake` plus manual workload submissions / visitors.
+- **Report-generation success:** reports created with HTTP `201` from `POST /api/reports`, divided by report-generation submissions.
+- **Report sharing:** share-link copies or native share completions, divided by completed reports.
+- **Lead capture:** lead forms submitted, divided by completed reports.
+- **Lead conversion:** paying customers created within 30 days, divided by qualified leads. No booking or payment system is implemented yet.
+
+The funnel is: landing visit → workload submission → review confirmation → report creation → share or email → lead intent → qualified lead → proposed paid conversion.
+
+## Operational metrics
+
+- **Gemini intake success:** successful parsed lines divided by Gemini intake requests. Target hypothesis: at least 95%.
+- **AI response latency:** median and 95th percentile time from request to valid parsed data. Target hypothesis: median under 3 seconds and p95 under 15 seconds.
+- **Cost per report:** provider tokens, Render/PostgreSQL usage and Brevo sends divided by reports. Gemini free-tier usage is currently estimated at no API cost, but future paid usage must be measured.
+- **Validation failure rate:** malformed, extra-field or out-of-range responses divided by provider responses.
+- **Email delivery success:** accepted Brevo `messageId` counts divided by email attempts. Delivery to an external inbox is verified manually.
+
+## Proposed targets
+
+These are hypotheses:
+
+- 25% of visitors who start a workload complete a report.
+- 20 of 100 completed reports are shared or emailed.
+- 10% of completed reports create a lead.
+- 10% of qualified leads become paying customers.
+- Less than 5% of Gemini responses fail Zod or JSON validation.
+
+Targets should inform experiments, not be reported as current results.
+
+## Measurement strategy
+
+The product currently stores reports and leads in PostgreSQL, and Brevo delivery status is recorded in lead rows. It does not collect browser analytics or identify users.
+
+Future instrumentation should be privacy-conscious: use a random first-party session identifier and opaque report ID, with no workload text or personal fields in analytics. Store campaign source only when explicitly linked to consent. Deduplicate shares and leads so that one report remains one report.
+
+The first test should compare live inputs with report completion and lead intent. High completion with low sharing may indicate usability or value problems. High sharing with low leads may indicate that the free report is useful but the consultation threshold is not.

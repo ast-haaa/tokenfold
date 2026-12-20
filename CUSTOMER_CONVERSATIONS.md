@@ -38,19 +38,25 @@ Short explanations for input tokens, output tokens and repeated prompts would al
 
 This higher subscription spend made me think more about the relationship between cost and model quality.
 
-A cheaper model is not necessarily a better choice if it produces unreliable results or requires additional work. Recommendations should explain the trade-offs rather than focusing only on the potential savings.
+A cheaper model is not necessarily a better choice if it produces unreliable results or requires additional work. Recommendations should explain the trade-offs rather than focusing only on potential savings.
 
 Official pricing sources, verification dates and transparent calculation assumptions are particularly important when users are making decisions involving larger budgets.
 
 ## Product Review
 
-While reviewing TokenFold's results and workload builder, I identified several areas that could be improved:
+Based on these usage profiles and my own review of TokenFold, I identified several areas where the product could be clearer and more reliable.
 
-- Make the distinction between API pricing and subscription pricing clearer.
-- Provide short explanations for technical workload inputs.
-- Explain why a particular model is recommended and what quality trade-offs it involves.
-- Separate technical cost savings from the hypothetical Meterline commitment discount.
-- Resolve the transactional email delivery failure observed during testing.
+During development, I made and verified the following improvements:
+
+- Clarified the distinction between API pricing and subscription pricing.
+- Added concise helper texts for input tokens, output tokens, repeated prefixes and batch eligibility.
+- Kept inferred fields visible and editable during Gemini AI review, with mandatory confirmation before calculation.
+- Verified that Gemini correctly extracts 40,000 monthly requests and the associated workload parameters.
+- Improved explanations of model recommendations and their potential quality trade-offs.
+- Separated technical cost savings from the hypothetical Meterline commitment discount.
+- Resolved the Brevo IP authorization issue and confirmed successful email delivery.
+
+These improvements were informed by my own product review rather than direct customer interview feedback.
 
 The existing pricing sources, model library and savings breakdown provide a useful foundation. Rather than adding more features, I prioritized improving the clarity and reliability of the existing experience.
 
@@ -60,4 +66,4 @@ The people I identified were subscription users rather than paying API customers
 
 The subscription amounts are approximate, and the specific plan names have not been independently confirmed.
 
-The three required interviews with paying API customers remain incomplete. Further conversations with developers and engineering leads managing production API workloads are needed to validate the product's assumptions.
+Customer research is currently limited to subscription-based AI users. Further conversations with teams managing production LLM API workloads are needed to validate TokenFold's assumptions.

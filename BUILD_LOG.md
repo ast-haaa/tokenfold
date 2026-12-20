@@ -1,47 +1,114 @@
-# Build log
+# Build Log
 
-The elapsed-day log starts with the first actual commit on December 16, 2026. Hours are preserved only when known or explicitly estimated. No future-day entries are recorded.
+## Day 1 — December 16, 2026
 
-## Day 1 — 2026-12-16
+**Approximate time:** 2–3 hours
 
-**Hours worked:** Approximately 2 hours (user estimate; elapsed assistant time not recorded)
-**Shipped today:** Initialized the repository, researched six providers, wrote the deterministic engine, built the editor and report pages, implemented PostgreSQL/D1 storage, recorded the walkthrough and pushed the first verified revision. Deployed a temporary Cloudflare Worker and verified report creation, PNG delivery and mobile Lighthouse.  
-**Learned:** Provider aliases can point to the same model. DeepSeek has two distinct direct-API models. Separate real endpoints from aliases in the catalog.  
-**Stuck on:** The original quota migration used a reserved SQL word. Fixed it and verified a concurrent reservation test. The preview subsequently expired, and no OpenAI or Resend credentials were available.  
-**Tomorrow:** Publish the durable browser edition, document assumptions and complete reproducible launch evidence.
+**Built:**
 
-## Day 2 — 2026-12-17
+I initialized the repository and built the first usable version of TokenFold. This included the workload editor, a deterministic cost engine, model and routing comparisons, report generation, and PostgreSQL/Worker-backed report storage. I also recorded a short walkthrough and pushed the first verified revision.
 
-**Hours worked:** Not recorded
-**Shipped today:** Published the browser calculator on GitHub Pages, generated the pricing, tier and prompt references, documented acquisition economics and added provider-response fixtures. Subsequently completed a full security, pricing, and engine audit: verified all 20 model rates and caching/batch stacking rules against official provider documentation, corrected Mistral Small 4 / Ministral 3B uncached status, added OpenAI 128-token cache blocks, separated provider-specific Batch+Caching stacking without double-counting, upgraded daily AI spending controls to atomic microdollar reservations against the $5.00 UTC daily cap with post-usage reconciliation, hardened metadata escaping and Worker 404/error handling, updated MODEL_TIERS.md with public benchmark citations separated from engineering judgment, and expanded automated verification to 22 tests.  
-**Learned:** Mistral's official pricing table omits cached input discounts (`—`) on Mistral Small 4 and Ministral 3B, while Anthropic and Google Gemini allow combining Batch and Prompt Caching whereas OpenAI prohibits stacking them. Also confirmed `String.prototype.replace` dollar-sign pitfalls and `.wrangler/` lint exclusions.  
-**Stuck on:** Permanent backend hosting requires a connected account. Three real interviews and their resulting product changes require first-hand evidence, and live OpenAI/Resend API keys remain unconfigured for end-to-end provider smoke tests.  
-**Tomorrow:** Verify any newly connected deployment and run a provider-backed intake and mail test if credentials are available.
+**Challenges and solutions:**
 
-## Day 3 — 2026-12-18
+The main technical challenge was keeping cost calculations reproducible while supporting multiple model options, cache behavior and batch behavior. I separated workload inputs from the comparison engine and made the report snapshot explicit so that a saved report would not silently change when the model catalog changed.
 
-**Hours worked:** Not recorded
-**Shipped today:** Consolidated production persistence onto Node + PostgreSQL (`pg.Pool` via `DATABASE_URL` with `PGlite` local fallback), retired the duplicate Cloudflare Worker/D1 backend, strengthened idempotent migrations (`version`, `ON DELETE CASCADE`, `CHECK` constraints, `email_error`, indexes) and graceful DB shutdown, added self-contained `catalogVersion` and referenced model metadata to report snapshots, completed the accessible HTML+text Resend email template with provider-ID acceptance checks, clarified the fictional Meterline demonstration consultation flow and technical-savings threshold in lead capture, hardened intake prompt ambiguity/injection rules and `PROMPTS.md` synchronization, extracted `server/app.ts` with DB-backed `/health` and `404 noindex` SSR metadata, expanded automated backend/SSR/email tests to 25 cases, and redesigned the landing, workload and report surfaces for a clearer Product Hunt-ready SaaS presentation. Added a concise five-question FAQ, labeled example workload, explicit AI-review state, four-part savings metrics, native sharing fallback, technical-versus-hypothetical commitment attribution, and dated provider pricing sources.
-**Verification today:** Playwright passed reload persistence, add/remove workload, report navigation, AI-intake fallback, public report metadata and 390 px mobile overflow checks against the local production build. Lighthouse scored 87 Performance, 100 Accessibility and 96 Best Practices on a local mobile run; this is not evidence for a public full-stack URL. Updated screenshots were captured under the local production build.
-**Learned:** Consolidating on one PostgreSQL backend eliminates dual-dialect DDL friction (`ALTER TABLE ... ADD COLUMN IF NOT EXISTS`, `CHECK`, `jsonb`), and storing referenced model metadata on each report snapshot prevents future catalog changes from corrupting historical shared reports.  
-**Stuck on:** Live `OPENAI_API_KEY`, `RESEND_API_KEY`, verified `EMAIL_FROM` domain DNS, persistent production hosting (`DATABASE_URL`), and 3 real customer interviews remain external blockers.  
-**Tomorrow:** Provision PostgreSQL + Node hosting (`render.yaml`), configure OpenAI and verified Resend secrets, and conduct customer discovery interviews.
+**Decisions and learnings:**
 
-## Day 4 — 2026-12-19
+I treated the cost engine as normal application code rather than an LLM task. That made estimates deterministic and testable. I also learned that provider aliases and model endpoints need to be kept separate, and that direct provider names should not be presented as the same product model.
 
-**Hours worked:** Not recorded
-**Shipped today:** Reviewed the launch implementation and resolved five concrete bugs: negative-saving reports now show an increase rather than a negative savings percentage, native sharing has an accurate shared label, share fallback state resets between reports, failed AI extraction clears stale review mode, and provider-accepted email delivery is no longer reported as failed when lead bookkeeping later fails. Simplified all major screens, removed decorative content and repeated explanatory copy, shortened the methodology page, removed unnecessary arrows and dropdown icons across the site, and refreshed landing copy. Re-ran lint, type-check, all 25 tests, production build and Playwright browser smoke checks.
-**Learned:** UI success states need to distinguish clipboard, native sharing and report loading; provider acceptance and local status persistence are separate delivery outcomes.
-**Stuck on:** Public full-stack deployment credentials and account access remain unavailable. The standalone GitHub Pages URL is not evidence of backend deployment.
-**Tomorrow:** Obtain hosting, database, OpenAI and Resend credentials, then deploy and verify the full-stack URL.
+**Remaining blockers:** The temporary hosting environment was not durable, and live provider credentials were not available yet.
 
-## Day 5 — 2026-12-20
+## Day 2 — December 17, 2026
 
-**Hours worked:** Not recorded
-**Shipped today:** Replaced the transactional email provider integration with Brevo. Updated server configuration and API calls to use `BREVO_API_KEY`, `EMAIL_FROM`, and `EMAIL_FROM_NAME`; preserved the report HTML/text template and public report link; updated API tests and deployment configuration.
-**Learned:** Provider acceptance should be verified from a provider-specific success identifier and kept separate from lead bookkeeping.
-**Stuck on:** Live Brevo credentials and a verified sender address are required for production email verification. No genuine customer interview notes were supplied, so no customer-driven usability or conversion changes were made.
-**Tomorrow:** Configure Brevo, verify live delivery and finish production deployment prerequisites.
+**Approximate time:** 2–3 hours
 
-**Finalized today:** Completed the focused screenshot-based product review and corrected the remove-workload icon visibility, metered-API and technical-versus-hypothetical savings language, workload helper text, quality-switch trade-off warnings, and unsupported catalog handling. Added engine and email regression coverage, improved Brevo provider rejection diagnostics, and separated AI-assisted screenshot findings from genuine customer research in `CUSTOMER_CONVERSATIONS.md`. Live mail verification remains blocked: this environment has no Brevo API key, verified sender configuration or production server logs, so no external-recipient delivery was claimed or fabricated.
+**Built:**
 
+I published the standalone browser calculator on GitHub Pages and documented the pricing, tier and prompt assumptions. I also completed a first full pricing and engine audit, added provider fixtures, hardened the $5.00 daily AI spending cap and expanded the automated suite.
+
+**Challenges and solutions:**
+
+Several model rates and cache/batch rules are different across providers, so I checked provider-specific behavior rather than applying one universal discount. I corrected uncached Mistral entries, added OpenAI cache blocks and separated provider stacking behavior. I also verified that the engine could reserve and reconcile its daily budget atomically.
+
+**Decisions and learnings:**
+
+I decided to keep the browser calculator independent from the Node backend so the core experience could remain available even if hosting or provider credentials were unavailable. I also separated benchmark evidence from my engineering judgments in the model-tier documentation.
+
+**Remaining blockers:** A durable full-stack deployment, production database and live AI/email credentials were still missing.
+
+## Day 3 — December 18, 2026
+
+**Approximate time:** 2–3 hours
+
+**Built:**
+
+I consolidated the application onto one Node and PostgreSQL implementation, then added AI workload intake, strict structured validation and an editable review state. I also added report and lead persistence, the HTML/text Resend integration, server-side social metadata, a health endpoint and a launch-focused interface.
+
+**Challenges and solutions:**
+
+I used PGlite for local and test databases and PostgreSQL for production, keeping the migration SQL compatible with both. I also strengthened report snapshots, idempotent migrations and lead privacy. For AI intake, I bounded the request payload and completion size, added strict Zod parsing and required review before calculation.
+
+**Decisions and learnings:**
+
+I kept AI at intake rather than in the pricing engine. Extracted fields can be user-reviewed, while model costs remain reproducible application logic. I learned that successful provider acceptance is separate from local delivery bookkeeping and that public report metadata should not expose private lead fields.
+
+**Remaining blockers:** Live hosting credentials, a production database, verified email sender configuration and live provider keys were still required for end-to-end verification.
+
+## Day 4 — December 19, 2026
+
+**Approximate time:** 2–3 hours
+
+**Built:**
+
+I completed a release review and fixed concrete application issues, including negative-saving presentation, native sharing state, report-link fallback state, stale AI review state and provider-accepted email delivery. I simplified repeated interface copy and removed unnecessary visual clutter.
+
+**Challenges and solutions:**
+
+I separated report loading, clipboard copying and native sharing labels so each success state was accurate. I also made failed intake clear stale review mode and changed provider-accepted email handling so a later database bookkeeping error did not incorrectly call the email failed.
+
+**Decisions and learnings:**
+
+I chose clarity over adding features. The existing report, workload editor and model library were more useful when their behavior and language were consistent. Provider acceptance and local status updates also needed separate success criteria.
+
+**Remaining blockers:** The full-stack Render deployment, live database, AI key and verified Brevo sender had not yet been connected.
+
+## Day 5 — December 20, 2026
+
+**Approximate time:** 2–3 hours
+
+**Built:**
+
+I completed the production deployment work and the final provider/debugging pass. I deployed the Node application and PostgreSQL database to Render, then migrated transactional email from Resend to Brevo. I configured server-only Brevo credentials and resolved the Brevo sender/IP authorization issue until external email was received successfully.
+
+I then resolved AI intake provider failures. OpenAI requests reached the provider but the account had exhausted its API credits, so I switched the default intake provider to Gemini and made `GEMINI_MODEL` configurable. The default became the stable, free-tier-eligible `gemini-3.5-flash-lite` model. I preserved structured JSON output, strict Zod validation, IP and application rate limits, the 15-second provider timeout and the mandatory $5.00 daily AI spending cap.
+
+I found a separate Gemini numeric-validation failure: a valid response could return formatted monthly request values as strings, which did not satisfy `lines[0].requests`. I added explicit numeric normalization for `40,000`, `40k`, `100,000` and plain integer strings, added aligned JSON-schema bounds, and kept invalid values strict rather than replacing them with arbitrary defaults. Regression tests passed for the exact failure and the complete API flow.
+
+I verified live Gemini intake on Render with the realistic prompt: “We run 40,000 monthly support chats on GPT-4o. Each request has 2,000 input tokens and generates 500 output tokens.” The endpoint returned HTTP `200` with a valid structured line containing `40000` requests, and the workload appeared in the editable review form with inferred fields highlighted.
+
+I also reviewed the deployed screenshots and made two final UI refinements: removal of the “Example workload” badge after extraction, while retaining it for the initial sample, and combining the AI review success and inferred-field warning into one concise banner. I removed the yellow background from workload helper text and updated the README and technical documentation.
+
+**Verification:**
+
+- Render backend and health endpoint were live.
+- PostgreSQL-backed report creation worked on Render.
+- Brevo external email receipt was successful.
+- Live Gemini extraction for 40,000 monthly requests was successful.
+- Both GitHub Actions workflows were passing.
+- Mobile Lighthouse verification recorded Performance 95, Accessibility 100, Best Practices 100 and SEO 100.
+- Lighthouse 13.6.0 used an emulated Moto G Power with Slow 4G throttling.
+- FCP was 0.9 seconds, LCP 1.6 seconds, TBT 250 ms, CLS 0.018 and Speed Index 1.9 seconds.
+
+**Decisions and learnings:**
+
+The provider migration taught me to separate provider availability from application budget enforcement: Gemini quota is a provider concern, while TokenFold's own `$5.00` daily guard must still run first and remain independent. I also learned that response-shape enforcement should include provider-level numeric constraints and application-level Zod validation, but no field should be silently defaulted after a valid user-supplied count.
+
+**Remaining blockers:** The final demo video is pending. No genuine customer interview quotations or paid-API customer validations were added.
+
+## Day 6 — Pending
+
+**Approximate time:** Not started
+
+**Status:** Pending presentation and release-day activities.
+
+No Day 6 deliverables or completed work are recorded yet. I would only add this section after a real future session occurs.

@@ -1,42 +1,58 @@
 # Verification
 
-Run `npm ci` and `npm test`. The 25 tests use Node’s test runner via tsx. PostgreSQL integration tests start isolated in-memory PGlite instances and require no API keys.
+The repository has 31 automated tests across five Node test files. The complete `npm test` run passed on December 20, 2026, with 31/31 tests passing.
 
-| File | Automated case |
-| --- | --- |
-| tests/engine.test.ts | Input and output rates independently produce a $1,000 baseline. |
-| tests/engine.test.ts | Repeated-prefix reads and cold writes use the selected model’s separate rates. |
-| tests/engine.test.ts | Short prefixes and a single cold request earn zero cache savings. |
-| tests/engine.test.ts | Batch and caching follow provider stacking rules without double-counting (OpenAI non-stacking, Anthropic multiplicative stacking, Gemini 3.5 Flash-Lite standard-read floor). |
-| tests/engine.test.ts | OpenAI 128-token blocks, Mistral Small 4 / Ministral 3B uncached rates, DeepSeek non-batch behavior, and no-cost-increase quality-floor recommendations match the repository pricing snapshot. |
-| tests/engine.test.ts | Replaced models earn no discounts and contributions reconcile to the final difference. |
-| tests/engine.test.ts | Frontier quality bars routing and may increase spend. |
-| tests/engine.test.ts | Split routing leaves hard requests on the original model. |
-| tests/engine.test.ts | The lowest-cost suitable configuration can have zero savings. |
-| tests/engine.test.ts | Commitment applies once after technical levers across multiple lines. |
-| tests/engine.test.ts | Three candidates meet the task floor and rank by effective monthly cost. |
-| tests/engine.test.ts | Zero token counts, extreme workloads, single-request routing guard, and invalid inputs behave safely or fail closed. |
-| tests/intake.test.ts | Valid multi-job extraction preserves inference flags, deduplicates inferred entries, and preserves explicit zeros. |
-| tests/intake.test.ts | Malformed, empty and oversized response shapes fail parsing. |
-| tests/intake.test.ts | Unknown model, wrong type, out-of-range values, private extra field and incorrect inference key are rejected. |
-| tests/intake.test.ts | `PROMPTS.md` remains synchronized with the live intake model, system prompt, and JSON schema. |
-| tests/providers.test.ts | A mocked two-job Gemini response exercises the exact structured JSON schema, bounded token request, free-tier usage reconciliation and separate inferred-field lists. |
-| tests/providers.test.ts | Refused, truncated, malformed and timed-out provider responses fail extraction. |
-| tests/providers.test.ts | Intake preparation bounds worst-case microdollar cost and usage calculation reconciles actual tokens conservatively. |
-| tests/api.test.ts | Atomic $5.00 daily microdollar budget prevents overshoot under concurrent reservations and reconciles downward cleanly. |
-| tests/api.test.ts | HTTP intake reconciles actual usage, retains uncertain failure reservations, enforces concurrent $5.00 cap, and keeps manual reports working when capped. |
-| tests/api.test.ts | Metadata tag generation escapes HTML and preserves dollar signs during string replacement. |
-| tests/api.test.ts | Brevo email delivery verifies provider acceptance message IDs, builds HTML/text report links, avoids fake delivery on missing/invalid config or errors, skips duplicate resends, enforces lead IP rate limits, and preserves report privacy. |
-| tests/api.test.ts | SSR routes (`/r/:id`, `/library`, `/methodology`, `/example`, `/health`) serve Open Graph/Twitter tags without JS, mark missing reports `404 noindex`, and upgrade Phase-1 PostgreSQL schemas idempotently. |
-| tests/api.test.ts | Report creation, duplicate lead handling, private lead isolation, PNG signature, manual fallback and IP limits run over HTTP against a real database. |
+## Automated cost-engine tests
 
-## Browser and deployment checks
+`tests/engine.test.ts` covers:
 
-Run `node scripts/browser-check.mjs` against a full-stack server on port 3000, or set `TEST_ORIGIN`. Install Chrome and run `npx playwright install ffmpeg` first. The script checks reload persistence, add/remove, public report creation, social metadata, search, disabled-AI fallback, JavaScript errors and mobile overflow. It captures the README images and WebM. Run it on a test instance with AI disabled.
+- Input and output token costs separately producing a baseline.
+- Repeated-prefix caching, cache misses and cold-request limits.
+- OpenAI cache blocks and uncached Mistral behavior.
+- Batch discounts, Anthropic multiplicative caching and Gemini standard-read caching.
+- Provider stacking without double-counting cache and batch savings.
+- Full-plan model selection and quality-floor constraints.
+- Routing that retains complex work on the current model.
+- Commitment discounts applied once across technical levers.
+- Zero-savings and cost-increase cases.
+- Invalid requests, zero token counts and extreme workload limits.
+- Catalog identifiers and the removal of unsupported model entries.
 
-## Automated execution
+These are at least five cost-engine checks and include model selection, caching, batching, routing and commitment behavior.
 
-Run the complete suite with:
+## Automated AI intake and backend tests
+
+`tests/intake.test.ts` covers:
+
+- Valid multi-job extraction, inferred-field deduplication and explicit zero preservation.
+- Strict rejection of malformed, empty, oversized, extra or unknown-field responses.
+- Formatted monthly counts: `40,000`, `40k` and `100,000`.
+- Rejection of invalid counts instead of arbitrary replacement.
+- Exact synchronization with the production system prompt and runtime JSON response schema.
+
+`tests/providers.test.ts` covers:
+
+- Gemini structured JSON generation with the bounded workload schema.
+- Two-job extraction and inferred-field lists.
+- Exact normalization of a `40,000` Gemini request count to `40000`.
+- Refused, truncated, malformed, unavailable and timed-out provider responses.
+- One retry for transient upstream failures.
+- Payload and worst-case usage budgeting.
+
+`tests/api.test.ts` covers:
+
+- PGlite-backed PostgreSQL migrations and atomic `$5.00` daily AI reservations.
+- Concurrent rate-limit and budget reservations.
+- Reconciliation and conservative retention after provider failure.
+- Gemini `200` success and provider `503` fallback behavior.
+- Manual report creation still working when AI is exhausted or capped.
+- Lead and report IP limits, Brevo success/failure, duplicate sends and private lead isolation.
+- Report metadata, PNG generation and SSR routes.
+- Exact formatted-count intake through the HTTP API.
+
+## Commands
+
+Run all verification locally:
 
 ~~~sh
 npm ci
@@ -46,12 +62,39 @@ npm test
 npm run build
 ~~~
 
-The repository's GitHub Actions workflow runs lint, type-check, automated tests and the production build on pushes to `main` and pull requests. A passing local run does not establish the live CI status of a commit until GitHub Actions is accessible.
+Run the browser smoke script only against a running full-stack server:
 
-## Executed browser verification
+~~~sh
+npm run dev
+node scripts/browser-check.mjs
+~~~
 
-The Playwright script [scripts/browser-check.mjs](scripts/browser-check.mjs) checks reload persistence, workload add/remove, public report creation, report metadata, model search, disabled-AI fallback and 390 px mobile overflow. It records screenshots and video in [media/](media/). It passed locally on December 18, 2026. It has not been run against a final full-stack public URL.
+Set `TEST_ORIGIN` instead of the default `http://localhost:3000` when testing another server.
 
-## Lighthouse status
+## Latest CI status
 
-No final full-stack production Lighthouse score is verified. Prior standalone/browser-only and temporary-preview scores must not be reused as evidence for the full-stack deployment.
+The latest accessible GitHub Actions runs for commit `d1279c0` both completed successfully:
+
+- `Verify TokenFold`: success
+- `Publish browser calculator`: success
+
+GitHub Actions executes lint, type-check, tests and the production build, followed by the standalone Pages deployment.
+
+## Manually verified production behavior
+
+- Render `/health` returned `200 {"ok":true}`.
+- Render report creation was verified previously with a valid API payload and the response included a public report ID.
+- Live Brevo external email receipt was successful.
+- Live Gemini intake verified a workload with 40,000 monthly requests, 2,000 input tokens, 5,600 output tokens, 60% repeated prefix and 30% batch eligibility. Gemini returned `40000`, `2000`, `5600`, `60` and `30` in the editable review response.
+- Gemini's structured output appeared in the editable review form and inferred fields were highlighted in amber.
+- Hourly IP protection was observed during the live intake testing: repeated requests can receive `429` responses while manual report creation remains available.
+- Mobile Lighthouse was verified on December 20, 2026: Performance 95, Accessibility 100, Best Practices 100 and SEO 100.
+- Lighthouse 13.6.0 used an emulated Moto G Power with Slow 4G throttling.
+
+## Unverified scenarios
+
+- A repeat live Brevo delivery should be checked against the configured sender and inbox.
+- Gemini free-tier quota and provider limits can change outside the application.
+- Final full-browser automated and Lighthouse checks against a public full-stack Render URL are not covered by the mock-based test suite.
+- The demo video remains pending.
+- No genuine paid-API customer interviews or controlled quality benchmark was verified.

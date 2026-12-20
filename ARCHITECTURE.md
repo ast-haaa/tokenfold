@@ -68,4 +68,4 @@ Express was retained because it provides a small server boundary around the exis
 
 ## Deployment status
 
-The architecture is implemented, but deployment evidence is incomplete. The repository has a Render blueprint and a public GitHub Pages browser build. A full-stack public URL, production database, live OpenAI key and live verified Brevo sender have not been provided or verified.
+The architecture is implemented and deployed on Render at https://tokenfold.onrender.com. PostgreSQL report persistence, Gemini structured AI intake and Brevo external email delivery have been verified. The demo video, customer interviews and some independent benchmark rechecks remain outside the implementation evidence.
