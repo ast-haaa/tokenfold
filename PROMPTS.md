@@ -63,8 +63,7 @@ The request uses response_format.type=json_schema, name=workload, strict=true, r
               "deepseek-v4-pro",
               "deepseek-flash",
               "kimi-k3.1-pro",
-              "hosted-v4.1-flash",
-              "qwen3.5-9b"
+              "hosted-v4.1-flash"
             ]
           },
           "requests": {

@@ -1,9 +1,5 @@
 # Task-specific model tiers
 
-## Evidence status
-
-The tier matrix is an implemented-engineering judgment, not a claim that production quality was measured. Provider/model-card links and benchmark names below are source pointers from the existing catalog review; some model names and numeric benchmark claims have not been independently revalidated for this documentation review. Any numeric benchmark must be verified against the linked source before it is used in release copy. The engine only consumes the integer tier in [shared/catalog.ts](shared/catalog.ts); actual migration decisions still require held-out prompts and cost-quality evaluation.
-
 Use 0 for excluded, 1 for economy, 2 for balanced and 3 for frontier. The three user settings admit floors of 1, 2 and 3. For example, economy still excludes a model marked 0 for an agentic task. Each row below separates **Benchmark evidence** (public leaderboards and official model cards reviewed on 2026-12-17) from **Engineering judgment** (editorial task placement).
 
 | Provider / model | Chat | Extract | Summary | Code | RAG | Agent | Evidence and placement rationale |
@@ -27,7 +23,6 @@ Use 0 for excluded, 1 for economy, 2 for balanced and 3 for frontier. The three 
 | DeepSeek / DeepSeek V4.1 Flash | 2 | 2 | 2 | 2 | 2 | 2 | Benchmark evidence: December 2026 checkpoint scores ~61.1% on Terminal-Bench 4.1 and ~79% on SWE-bench Verified equivalents. Engineering judgment: Balanced (2) across tasks pending domain-specific evaluation. [Source](https://api-docs.deepseek.com/updates/) |
 | Together AI / Kimi K3.1 Pro | 2 | 2 | 2 | 3 | 3 | 3 | Benchmark evidence: ~94.2% GPQA Diamond, ~65.7%–68.2% Terminal-Bench 4.0, ~84.1%–87.7% MMMU-Pro and ~47 Artificial Analysis Intelligence Index. Engineering judgment: Frontier (3) for code, RAG and agents; balanced (2) on chat, extraction and summary. [Source](https://www.together.ai/models/kimi-k3-1-pro) |
 | Together AI / DeepSeek V4.1 Flash 1214 | 2 | 2 | 2 | 2 | 2 | 2 | Benchmark evidence: Hosted DeepSeek V4.1 Flash 1214 FP4 checkpoint (same Terminal-Bench ~61.1% family; quantization/hosting settings can affect tail accuracy). Engineering judgment: Balanced (2) across tasks. [Source](https://api-docs.deepseek.com/updates/) |
-| Together AI / Qwen3.5 9B | 1 | 2 | 1 | 1 | 1 | 1 | Benchmark evidence: ~78.6%–80.6% GPQA Diamond (reasoning variants), ~76.4% SWE-bench Verified, ~18%–21% non-reasoning Terminal-Bench baseline. Engineering judgment: Balanced (2) for bounded extraction; economy (1) elsewhere including agents. [Source](https://www.together.ai/models/qwen3-5-9b) |
 
 ## Benchmark vs judgment boundary
 

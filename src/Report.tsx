@@ -242,16 +242,25 @@ export default function ReportPage({ id }: { id?: string }) {
     );
   const r = report;
   const modelMeta = (modelId: string) => r.models?.[modelId] ?? byId[modelId];
-  const annualLabel = r.annual >= 0 ? "Annual savings" : "Annual increase";
-  const monthlyLabel = r.monthly >= 0 ? "Monthly savings" : "Monthly increase";
+  const technicalOptimized =
+    r.technicalOptimized ??
+    r.optimized + r.levers.commitment;
+  const technicalMonthly = r.current - technicalOptimized;
+  const technicalAnnual = 12 * technicalMonthly;
+  const annualLabel =
+    technicalAnnual >= 0 ? "Technical annual savings" : "Technical annual increase";
+  const monthlyLabel =
+    technicalMonthly >= 0
+      ? "Technical monthly savings"
+      : "Technical monthly increase";
   const savingsPercent =
     r.current > 0
-      ? Math.round((Math.abs(r.monthly) / r.current) * 100)
+      ? Math.round((Math.abs(technicalMonthly) / r.current) * 100)
       : 0;
   const shareText =
-    r.monthly >= 0
-      ? `This workload could save ${money(r.monthly)} per month.`
-      : `This workload has an estimated ${money(Math.abs(r.monthly))} monthly cost increase.`;
+    technicalMonthly >= 0
+      ? `This workload could save ${money(technicalMonthly)} per month from technical optimization.`
+      : `This workload has an estimated ${money(Math.abs(technicalMonthly))} monthly cost increase.`;
   return (
     <main className="wrap main report">
       <div className="report-head">
@@ -266,6 +275,9 @@ export default function ReportPage({ id }: { id?: string }) {
           <p>
             {r.lines.length} workload {r.lines.length === 1 ? "line" : "lines"}{" "}
             · USD · Prices checked {r.catalogVersion ?? checked}
+          </p>
+          <p className="fine">
+            Metered LLM API cost estimate, not a fixed-price AI subscription.
           </p>
         </div>
         <button
@@ -311,21 +323,21 @@ export default function ReportPage({ id }: { id?: string }) {
           <strong>{money(r.current)}</strong>
         </div>
         <div>
-          <span>Optimized monthly spend</span>
-          <strong>{money(r.optimized)}</strong>
+          <span>Technical optimized monthly spend</span>
+          <strong>{money(technicalOptimized)}</strong>
         </div>
         <div>
           <span>{monthlyLabel}</span>
-          <strong>{money(Math.abs(r.monthly))}</strong>
+          <strong>{money(Math.abs(technicalMonthly))}</strong>
           <small>
-            {r.monthly >= 0
+            {technicalMonthly >= 0
               ? `${savingsPercent}% of current spend`
               : `${savingsPercent}% above current spend`}
           </small>
         </div>
         <div>
           <span>{annualLabel}</span>
-          <strong>{money(Math.abs(r.annual))}</strong>
+          <strong>{money(Math.abs(technicalAnnual))}</strong>
         </div>
       </div>
       <div className="report-grid">
@@ -367,6 +379,11 @@ export default function ReportPage({ id }: { id?: string }) {
                     : (modelMeta(l.selected)?.name ?? l.selected) +
                       " has the lowest estimated monthly cost among models meeting this task’s quality floor."}
               </p>
+              {l.selected !== l.line.model && (
+                <p className="fine tradeoff-note">
+                    Quality tiers are engineering estimates, not a workload-specific guarantee. A switch can change accuracy, latency, safety or data-handling behavior—run held-out prompts and representative evaluation before changing production traffic.
+                </p>
+              )}
               <b className="saving">
                 {l.savings >= 0 ? "Save " : "Additional spend "}
                 {money(Math.abs(l.savings))}/month

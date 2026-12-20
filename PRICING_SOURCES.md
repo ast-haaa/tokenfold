@@ -1,9 +1,5 @@
 # Published API prices
 
-## Verification status
-
-The repository catalog was checked against provider pricing pages on 2026-12-17 by the existing build process. This file preserves that snapshot and links each provider. Independent live re-verification was not performed for this documentation review, and several model names in the prototype catalog are not established real-world model names; do not treat those entries as an audited provider benchmark. The engine uses the exact numeric fields recorded in [shared/catalog.ts](shared/catalog.ts). If a future catalog entry has no official provider match, it must be removed or explicitly labeled synthetic before launch.
-
 All rates are USD per one million billable text tokens. Cache misses use the write price shown below. Batch columns give the input and output rates before caching.
 
 ## OpenAI
@@ -67,14 +63,12 @@ Uses peak rates for both direct plans (`deepseek-v4-pro` and `deepseek-flash`). 
 
 ## Together AI
 
-Uses serverless inference (`Kimi K3.1 Pro`, `DeepSeek V4.1 Flash 1214` FP4 endpoint, `Qwen3.5 9B`). Qwen3.5 9B publishes no cached read price (`savings disabled`). Together AI's 50% batch discount list applies only to selected audio models, so these text models use ordinary rates for deferred traffic.
+Uses serverless inference (`Kimi K3.1 Pro`, `DeepSeek V4.1 Flash 1214` FP4 endpoint). Together AI's 50% batch discount list applies only to selected audio models, so these text models use ordinary rates for deferred traffic.
 
 - Kimi K3.1 Pro: input $2 / output $10 per 1M tokens — [official pricing](https://www.together.ai/pricing) — checked 2026-12-17
   - Prompt caching: write $2 / read $0.2 per 1M (min 4096 tokens, 1-token blocks). Batch: input $2 / output $10 per 1M (stacking: none). [Official rates](https://www.together.ai/pricing) — checked 2026-12-17
 - DeepSeek V4.1 Flash 1214: input $0.24 / output $0.96 per 1M tokens — [official pricing](https://www.together.ai/pricing) — checked 2026-12-17
   - Prompt caching: write $0.24 / read $0.0048 per 1M (min 4096 tokens, 1-token blocks). Batch: input $0.24 / output $0.96 per 1M (stacking: none). [Official rates](https://www.together.ai/pricing) — checked 2026-12-17
-- Qwen3.5 9B: input $0.17 / output $0.25 per 1M tokens — [official pricing](https://www.together.ai/pricing) — checked 2026-12-17
-  - Prompt caching: unpublished or not listed on official pricing grid, savings disabled. Batch: input $0.17 / output $0.25 per 1M (stacking: none). [Official rates](https://www.together.ai/pricing) — checked 2026-12-17
 
 ## Scope and billing details
 

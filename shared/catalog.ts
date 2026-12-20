@@ -350,20 +350,6 @@ export const models = [
     "222222",
     "Hosted open weights with a distinct provider rate.",
   ),
-  model(
-    "Together AI",
-    "qwen3.5-9b",
-    "Qwen3.5 9B",
-    0.17,
-    0.25,
-    null,
-    0.17,
-    0,
-    1,
-    "121111",
-    "Small open-weight model; test long-form coherence.",
-    true,
-  ),
 ];
 export const byId = Object.fromEntries(models.map((m) => [m.id, m])) as Record<
   string,

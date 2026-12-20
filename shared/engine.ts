@@ -180,6 +180,14 @@ export function evaluate(line: Line, committed = false) {
   }
   const total = (key: "list" | "caching" | "batch" | "net") =>
     parts.reduce((sum, p) => sum + p[key], 0);
+  if (
+    current.tiers[line.task] >= floor &&
+    baseline.net <= total("net") - 1e-9
+  ) {
+    selected = current.id;
+    share = 0;
+    parts = [baseline];
+  }
   const selection = baseline.list - total("list");
   const levers = {
     downgrade: share ? 0 : selection,
@@ -205,6 +213,10 @@ export function calculate(input: Line[], committed = false) {
     .parse(input)
     .map((line) => evaluate(line, committed));
   const current = lines.reduce((s, l) => s + l.current, 0);
+  const technicalOptimized = lines.reduce(
+    (s, l) => s + l.optimized + l.levers.commitment,
+    0,
+  );
   const optimized = lines.reduce((s, l) => s + l.optimized, 0);
   const levers = Object.fromEntries(
     Object.keys(leverNames).map((key) => [
@@ -240,6 +252,7 @@ export function calculate(input: Line[], committed = false) {
     committed,
     lines,
     current,
+    technicalOptimized,
     optimized,
     monthly: current - optimized,
     annual: 12 * (current - optimized),

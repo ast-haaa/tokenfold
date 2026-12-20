@@ -19,7 +19,7 @@ const notes: Record<string, string> = {
   DeepSeek:
     "Uses peak rates for both direct plans (`deepseek-v4-pro` and `deepseek-flash`). Off-peak is half these rates during off-peak UTC windows. Uses 64-token cache storage blocks. Legacy aliases resolve to Flash. The rate card provides no third mid-tier endpoint or 24-hour batch discount.",
   "Together AI":
-    "Uses serverless inference (`Kimi K3.1 Pro`, `DeepSeek V4.1 Flash 1214` FP4 endpoint, `Qwen3.5 9B`). Qwen3.5 9B publishes no cached read price (`savings disabled`). Together AI's 50% batch discount list applies only to selected audio models, so these text models use ordinary rates for deferred traffic.",
+    "Uses serverless inference (`Kimi K3.1 Pro`, `DeepSeek V4.1 Flash 1214` FP4 endpoint). Together AI's 50% batch discount list applies only to selected audio models, so these text models use ordinary rates for deferred traffic.",
 };
 let pricing =
   "# Published API prices\n\nAll rates are USD per one million billable text tokens. Cache misses use the write price shown below. Batch columns give the input and output rates before caching.\n";
@@ -149,10 +149,6 @@ const proof: Record<string, [string, string]> = {
   "hosted-v4.1-flash": [
     "https://api-docs.deepseek.com/updates/",
     "Benchmark evidence: Hosted DeepSeek V4.1 Flash 1214 FP4 checkpoint (same Terminal-Bench ~61.1% family; quantization/hosting settings can affect tail accuracy). Engineering judgment: Balanced (2) across tasks.",
-  ],
-  "qwen3.5-9b": [
-    "https://www.together.ai/models/qwen3-5-9b",
-    "Benchmark evidence: ~78.6%–80.6% GPQA Diamond (reasoning variants), ~76.4% SWE-bench Verified, ~18%–21% non-reasoning Terminal-Bench baseline. Engineering judgment: Balanced (2) for bounded extraction; economy (1) elsewhere including agents.",
   ],
 };
 let tiers =

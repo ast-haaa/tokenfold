@@ -127,19 +127,30 @@ function Editor({
     key: "requests" | "input" | "output",
     title: string,
     max: number,
-  ) => (
-    <Field name={title} inferred={inferred(key)}>
-      <input
-        type="number"
-        min="1"
-        max={max}
-        required
-        step="1"
-        value={line[key] || ""}
-        onChange={(e) => edit(key, Number(e.target.value))}
-      />
-    </Field>
-  );
+  ) => {
+    const help =
+      key === "input"
+        ? "Prompt text plus context sent to the model for each request."
+        : key === "output"
+          ? "Generated text, including reasoning tokens where the API bills them."
+          : "Estimated API calls billed by the provider in one month.";
+    return (
+      <div className="field">
+        <Field name={title} inferred={inferred(key)}>
+          <input
+            type="number"
+            min="1"
+            max={max}
+            required
+            step="1"
+            value={line[key] || ""}
+            onChange={(e) => edit(key, Number(e.target.value))}
+          />
+        </Field>
+        <small className="field-help">{help}</small>
+      </div>
+    );
+  };
   return (
     <div className="editor">
       <div className="line-head">
@@ -254,6 +265,11 @@ function Editor({
               }}
               onChange={(e) => edit(key, Number(e.target.value))}
             />
+            <small className="range-help">
+              {key === "prefix"
+                ? "Share of each prompt that stays the same and can qualify for prompt-caching savings."
+                : "Share of work the provider may process later through batch pricing."}
+            </small>
           </label>
         ))}
       </div>
@@ -342,6 +358,9 @@ export default function Builder() {
             </span>
           </div>
           <div className="builder-card">
+            <p className="billing-note">
+              Estimates metered LLM API costs, not fixed-price AI subscriptions.
+            </p>
             <div className="tabs" aria-label="Input method">
               <button
                 type="button"

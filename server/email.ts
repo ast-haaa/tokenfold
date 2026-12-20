@@ -54,14 +54,19 @@ export function buildReportEmail({
   const reportUrl = origin + "/r/" + encodeURIComponent(reportId);
   const modelName = (id: string) =>
     report.models?.[id]?.name ?? byId[id]?.name ?? id;
+  const technicalOptimized =
+    report.technicalOptimized ??
+    report.optimized + report.levers.commitment;
+  const technicalMonthly = report.current - technicalOptimized;
+  const technicalAnnual = 12 * technicalMonthly;
   const savingsHeading =
-    report.annual >= 0
-      ? `${money(report.annual)} estimated annual savings`
-      : `${money(Math.abs(report.annual))} estimated annual increase`;
+    technicalAnnual >= 0
+      ? `${money(technicalAnnual)} estimated technical annual savings`
+      : `${money(Math.abs(technicalAnnual))} estimated technical annual increase`;
   const monthlySummary =
-    report.monthly >= 0
-      ? `${money(report.monthly)} / month`
-      : `+${money(Math.abs(report.monthly))} / month`;
+    technicalMonthly >= 0
+      ? `${money(technicalMonthly)} / month`
+      : `+${money(Math.abs(technicalMonthly))} / month`;
 
   const introByIntent: Record<LeadIntent, string> = {
     report:
@@ -121,8 +126,10 @@ export function buildReportEmail({
           <tr>
             <td style="padding:14px 16px;font-size:13px;">
               <strong>Current monthly spend:</strong> ${escapeHtml(money(report.current))}<br>
-              <strong>Optimised monthly spend:</strong> ${escapeHtml(money(report.optimized))}<br>
-              <strong>Estimated monthly change:</strong> ${escapeHtml(monthlySummary)}
+              <strong>Technical optimized monthly spend:</strong> ${escapeHtml(money(technicalOptimized))}<br>
+              <strong>Technical monthly change:</strong> ${escapeHtml(monthlySummary)}<br>
+              <strong>Hypothetical committed capacity:</strong> ${escapeHtml(report.committed ? `−${money(report.levers.commitment)}` : `${money(report.commitmentOpportunity)} potential`)}<br>
+              <strong>Final estimate after commitment:</strong> ${escapeHtml(money(report.optimized))}
             </td>
           </tr>
         </table>
@@ -152,8 +159,10 @@ export function buildReportEmail({
     introByIntent[intent],
     "",
     `Current monthly spend: ${money(report.current)}`,
-    `Optimised monthly spend: ${money(report.optimized)}`,
-    `Estimated monthly change: ${monthlySummary}`,
+    `Technical optimized monthly spend: ${money(technicalOptimized)}`,
+    `Technical monthly change: ${monthlySummary}`,
+    `Hypothetical committed capacity: ${report.committed ? `-${money(report.levers.commitment)}` : `${money(report.commitmentOpportunity)} potential`}`,
+    `Final estimate after commitment: ${money(report.optimized)}`,
     "",
     "Workloads:",
     ...lineSummaries.map(
@@ -206,7 +215,22 @@ export async function sendBrevoEmail({
     signal: AbortSignal.timeout(10000),
   });
   if (!res.ok) {
-    throw new Error(`Email provider rejected request (${res.status})`);
+    const responseText = (await res.text()).slice(0, 500);
+    let detail = "";
+    try {
+      const parsed = JSON.parse(responseText) as {
+        code?: string;
+        message?: string;
+      };
+      detail = parsed.message ? `: ${parsed.message}` : parsed.code ? `: ${parsed.code}` : "";
+    } catch {
+      detail = responseText ? `: ${responseText.replace(/\s+/g, " ").trim()}` : "";
+    }
+    console.error("Brevo email rejected", {
+      status: res.status,
+      detail: detail.slice(0, 240),
+    });
+    throw new Error(`Email provider rejected request (${res.status})${detail}`);
   }
   const body = brevoResponseSchema.parse(await res.json());
   return body.messageId;

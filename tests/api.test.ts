@@ -485,7 +485,7 @@ test("Brevo email delivery handles success, duplicate skip, provider failure, an
       origin: "https://tokenfold.example",
       intent: "alerts",
     });
-    assert.match(zeroEmail.text, /\$0 estimated annual savings/);
+    assert.match(zeroEmail.text, /\$0 estimated technical annual savings/);
   } finally {
     globalThis.fetch = originalFetch;
     if (savedEnv[0] === undefined) delete process.env.BREVO_API_KEY;

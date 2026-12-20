@@ -8,7 +8,7 @@ Run `npm ci` and `npm test`. The 25 tests use Node’s test runner via tsx. Post
 | tests/engine.test.ts | Repeated-prefix reads and cold writes use the selected model’s separate rates. |
 | tests/engine.test.ts | Short prefixes and a single cold request earn zero cache savings. |
 | tests/engine.test.ts | Batch and caching follow provider stacking rules without double-counting (OpenAI non-stacking, Anthropic multiplicative stacking, Gemini 3.5 Flash-Lite standard-read floor). |
-| tests/engine.test.ts | OpenAI 128-token blocks, Mistral Small 4 / Ministral 3B / Qwen3.5 9B uncached rates, and DeepSeek non-batch behavior match the repository pricing snapshot. |
+| tests/engine.test.ts | OpenAI 128-token blocks, Mistral Small 4 / Ministral 3B uncached rates, DeepSeek non-batch behavior, and no-cost-increase quality-floor recommendations match the repository pricing snapshot. |
 | tests/engine.test.ts | Replaced models earn no discounts and contributions reconcile to the final difference. |
 | tests/engine.test.ts | Frontier quality bars routing and may increase spend. |
 | tests/engine.test.ts | Split routing leaves hard requests on the original model. |

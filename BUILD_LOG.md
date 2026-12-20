@@ -43,3 +43,5 @@ The elapsed-day log starts with the first actual commit on December 16, 2026. Ho
 **Stuck on:** Live Brevo credentials and a verified sender address are required for production email verification. No genuine customer interview notes were supplied, so no customer-driven usability or conversion changes were made.
 **Tomorrow:** Configure Brevo, verify live delivery and finish production deployment prerequisites.
 
+**Finalized today:** Completed the focused screenshot-based product review and corrected the remove-workload icon visibility, metered-API and technical-versus-hypothetical savings language, workload helper text, quality-switch trade-off warnings, and unsupported catalog handling. Added engine and email regression coverage, improved Brevo provider rejection diagnostics, and separated AI-assisted screenshot findings from genuine customer research in `CUSTOMER_CONVERSATIONS.md`. Live mail verification remains blocked: this environment has no Brevo API key, verified sender configuration or production server logs, so no external-recipient delivery was claimed or fabricated.
+

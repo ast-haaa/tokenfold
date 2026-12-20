@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { byId } from "../shared/catalog.ts";
+import { byId, models } from "../shared/catalog.ts";
 import { calculate, charges, evaluate } from "../shared/engine.ts";
 import { sample } from "../shared/schema.ts";
 const near = (a: number, b: number) =>
@@ -79,8 +79,8 @@ test("OpenAI 128-token blocks and uncached models respect provider cache limits"
   );
   // 2000 * 55% = 1100 -> floored to 1024 (8 * 128)
   near(oa.caching, ((2 - (0.8 * 0.1 + 0.2 * 2.5)) * 100000 * 1024) / 1e6);
-  // Mistral Small 4, Ministral 3B, and Qwen3.5 9B have no listed cache read discount
-  for (const id of ["mistral-small-4", "ministral-3b", "qwen3.5-9b"]) {
+  // Mistral Small 4 and Ministral 3B have no listed cache read discount
+  for (const id of ["mistral-small-4", "ministral-3b"]) {
     near(
       charges({ ...sample, input: 8000, prefix: 90, batch: 0 }, byId[id])
         .caching,
@@ -149,10 +149,30 @@ test("an efficient workload can have exactly zero savings", () => {
   });
   near(r.savings, 0);
 });
+test("catalog entries are unique and no unsupported prototype identifiers remain", () => {
+  const ids = models.map((model) => model.id);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.ok(!ids.includes("qwen3.5-9b"));
+  assert.ok(ids.every((id) => /^[a-z0-9][a-z0-9.-]*$/.test(id)));
+});
+test("a current model that meets the quality floor is never replaced by a more expensive configuration", () => {
+  const r = evaluate({
+    ...sample,
+    model: "gpt-6.3-astra",
+    quality: "frontier",
+    task: "chat",
+    prefix: 100,
+    batch: 100,
+  });
+  assert.equal(byId[r.selected].tiers.chat, 3);
+  assert.equal(r.share, 0);
+  assert.ok(r.optimized <= r.current + 1e-9);
+});
 test("commitment applies once after all levers across multiple lines", () => {
   const lines = [sample, { ...sample, requests: 3700 }];
   const a = calculate(lines),
     b = calculate(lines, true);
+  near(b.technicalOptimized, a.technicalOptimized);
   near(b.optimized, a.optimized * 0.8);
   near(b.levers.commitment, a.optimized * 0.2);
   near(b.annual, 12 * b.monthly);
