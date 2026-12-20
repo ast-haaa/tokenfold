@@ -45,6 +45,7 @@ function restore() {
     lines: [{ ...sample }] as ReviewedLine[],
     text: "",
     review: false,
+    example: true,
     tab: "manual",
     commit: false,
   };
@@ -60,6 +61,7 @@ function restore() {
       lines,
       text: typeof s.text === "string" ? s.text.slice(0, 2000) : "",
       review: s.review === true,
+      example: s.example === false ? false : true,
       tab: s.tab === "ai" ? "ai" : "manual",
       commit: s.commit === true,
     };
@@ -108,12 +110,14 @@ function Editor({
   change,
   copy,
   remove,
+  showExample,
 }: {
   line: ReviewedLine;
   index: number;
   change: (l: ReviewedLine) => void;
   copy?: () => void;
   remove?: () => void;
+  showExample?: boolean;
 }) {
   const m = byId[line.model];
   const edit = <K extends keyof Line>(key: K, value: Line[K]) =>
@@ -158,7 +162,9 @@ function Editor({
           {String(index + 1).padStart(2, "0")}
         </span>
         <h3>Workload {index + 1}</h3>
-        {index === 0 && <span className="example-label">Example workload</span>}
+        {showExample && index === 0 && (
+          <span className="example-label">Example workload</span>
+        )}
         <div className="line-actions">
           {copy && (
             <button
@@ -281,7 +287,7 @@ export default function Builder() {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState("");
   const [stored, setStored] = useState(true);
-  const { lines, text, review, tab, commit } = state;
+  const { lines, text, review, example, tab, commit } = state;
   const update = (patch: Partial<typeof state>) => {
     const s = { ...state, ...patch };
     setState(s);
@@ -333,8 +339,8 @@ export default function Builder() {
       const data = await request<{ lines: ReviewedLine[] }>("/api/intake", {
         description: text,
       });
-      update({ lines: data.lines, review: true, tab: "manual" });
-      setNotice("Review the extracted fields. Inferred values are marked.");
+      update({ lines: data.lines, review: true, example: false, tab: "manual" });
+      setNotice("");
     } catch (e) {
       update({ tab: "manual", review: false });
       setNotice((e as Error).message);
@@ -384,8 +390,9 @@ export default function Builder() {
             {notice && <Notice>{notice}</Notice>}
             {review && tab === "manual" && (
               <div className="review-banner" role="alert">
-                <b>Review inferred fields before calculation</b>
-                <span>Amber “Inferred” labels can be edited. Confirm below when the values match your workload.</span>
+                <b>
+                  Review the extracted workload before calculating. Inferred values are highlighted and can be edited.
+                </b>
               </div>
             )}
             {tab === "manual" ? (
@@ -395,7 +402,7 @@ export default function Builder() {
                   e.preventDefault();
                   if (review) {
                     update({ review: false });
-                    setNotice("Workload reviewed. Your estimate is ready.");
+                    setNotice("");
                   } else void preview();
                 }}
               >
@@ -404,6 +411,7 @@ export default function Builder() {
                     key={i}
                     line={l}
                     index={i}
+                    showExample={example}
                     change={(v) =>
                       update({ lines: lines.map((x, j) => (j === i ? v : x)) })
                     }
