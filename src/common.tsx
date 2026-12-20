@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import {
-  ArrowUpRight,
   AudioLines,
   Menu,
   X,
@@ -135,7 +134,7 @@ export function Header({ path }: { path: string }) {
           ))}
         </nav>
         <Link href="/example" className="example-link">
-          Example report <ArrowUpRight size={15} />
+          Example report
         </Link>
         <button
           className="mobile-menu icon"
@@ -180,7 +179,7 @@ export function Footer() {
       </span>
       <p>TokenFold · LLM cost optimizer</p>
       <Link href="/methodology">
-        Calculation methodology <ArrowUpRight size={13} />
+        Calculation methodology
       </Link>
     </footer>
   );

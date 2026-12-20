@@ -1,10 +1,8 @@
 import { useState } from "react";
 import {
-  ArrowRight,
   Box,
   ChartNoAxesColumnIncreasing,
   Check,
-  ChevronDown,
   Copy,
   Layers3,
   ListFilter,
@@ -101,7 +99,6 @@ function Select({
       <select value={value} onChange={(e) => onChange(e.target.value)}>
         {children}
       </select>
-      <ChevronDown size={14} />
     </div>
   );
 }
@@ -519,7 +516,6 @@ export default function Builder() {
                   : busy === "report"
                     ? "Building report…"
                     : "Generate savings report"}
-                <ArrowRight size={17} />
               </button>
             </div>
           </div>

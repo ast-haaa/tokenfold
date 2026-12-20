@@ -1,9 +1,6 @@
 import { useEffect, useState } from "react";
 import {
-  ArrowRight,
-  ArrowUpRight,
   Check,
-  ChevronDown,
   Clipboard,
   Layers3,
   Mail,
@@ -91,7 +88,6 @@ function Contact({ id, report }: { id: string; report: Snapshot }) {
               : low
                 ? "Notify me of price drops"
                 : "Email my report"}
-            <ArrowRight size={15} />
           </button>
           {(low || high) && (
             <button
@@ -180,7 +176,6 @@ function Contact({ id, report }: { id: string; report: Snapshot }) {
                 : intent === "alerts"
                   ? "Subscribe and email report"
                   : "Send report"}
-            <ArrowRight size={15} />
           </button>
           <p className="fine">
             Your contact details are private.{" "}
@@ -358,7 +353,6 @@ export default function ReportPage({ id }: { id?: string }) {
                   {modelMeta(l.line.model)?.name ?? l.line.model}
                   <small>{money(l.current)}/mo</small>
                 </span>
-                <ArrowRight size={18} />
                 <span>
                   {l.share ? Math.round(l.share * 100) + "% to " : ""}
                   {modelMeta(l.selected)?.name ?? l.selected}
@@ -380,7 +374,6 @@ export default function ReportPage({ id }: { id?: string }) {
               <details className="options" open>
                 <summary>
                   <Clipboard size={15} /> Top model options{" "}
-                  <ChevronDown size={14} />
                 </summary>
                 {l.options.map((o) => {
                   const candidate = modelMeta(o.model);
@@ -446,7 +439,7 @@ export default function ReportPage({ id }: { id?: string }) {
         <div className="source-list">
           {[...new Set(Object.values(r.models ?? {}).map((m) => m.provider))].map((provider) => (
             <a key={provider} href={sources[provider]} target="_blank" rel="noreferrer">
-              {provider} pricing <ArrowUpRight size={13} />
+              {provider} pricing
             </a>
           ))}
         </div>
@@ -475,12 +468,12 @@ export default function ReportPage({ id }: { id?: string }) {
         <div className="panel example-cta">
           <h2>What could your workload save?</h2>
           <Link className="primary" href="/">
-            Build my workload <ArrowRight size={15} />
+            Build my workload
           </Link>
         </div>
       )}
       <Link href="/" className="bottom-link">
-        Back to workload builder <ArrowRight size={15} />
+        Back to workload builder
       </Link>
     </main>
   );

@@ -1695,3 +1695,141 @@ body {
     padding: 15px;
   }
 }
+
+/* Quiet, minimal interface */
+body {
+  background: #fafbf8;
+}
+.top {
+  border-bottom: 1px solid #edf0ea;
+  box-shadow: none;
+}
+.head {
+  height: 64px;
+}
+.main {
+  padding-block: 22px 28px;
+}
+.hero {
+  min-height: 138px;
+  padding: 24px 28px;
+  border: 0;
+  background: #f3f5ef;
+  box-shadow: none;
+}
+.hero h1 {
+  font-size: clamp(38px, 4vw, 54px);
+  margin: 0 0 4px;
+}
+.hero p {
+  font-size: 14px;
+  color: #647067;
+}
+.hero-actions {
+  margin-top: 12px;
+}
+.hero-primary {
+  box-shadow: none;
+}
+.studio {
+  gap: 18px;
+  margin-top: 18px;
+}
+.builder-card,
+.panel,
+.metrics,
+.includes,
+.summary {
+  border-color: #e7ebe4;
+  box-shadow: none;
+}
+.tabs {
+  background: #f6f7f4;
+  border-bottom: 0;
+}
+.tabs button {
+  box-shadow: none;
+}
+.tabs button[aria-pressed="true"] {
+  border-color: #e1e6dd;
+  box-shadow: none;
+}
+.editor {
+  padding-block: 18px;
+}
+.field input,
+.field select,
+textarea {
+  border-color: #dde3da;
+  box-shadow: none;
+}
+.select-wrap svg,
+.model-change svg,
+.bottom-link svg,
+.source-list svg,
+.foot svg,
+.head svg,
+.summary-bottom svg,
+.line-actions svg,
+.options summary svg,
+.example-link svg {
+  display: none;
+}
+.summary {
+  box-shadow: none;
+}
+.summary-bottom button {
+  box-shadow: none;
+}
+.report-head {
+  padding-bottom: 14px;
+}
+.metrics {
+  background: #f2f5ed;
+}
+.metrics > div {
+  padding-block: 17px;
+}
+.lever-panel {
+  background: #f7f8f5;
+}
+.track {
+  background: #edf0e9;
+}
+.contact,
+.example-cta {
+  border: 1px solid #e4e9df;
+  background: #f7f8f4;
+  box-shadow: none;
+}
+.info h1 {
+  font-size: 48px;
+  margin: 4px 0 14px;
+}
+.foot {
+  border-top: 1px solid #edf0ea;
+}
+@media (max-width: 480px) {
+  .main {
+    padding-top: 14px;
+  }
+  .hero {
+    min-height: 132px;
+    padding: 20px 17px;
+  }
+  .hero h1 {
+    font-size: 40px;
+  }
+  .studio {
+    margin-top: 14px;
+  }
+  .head {
+    height: 60px;
+  }
+  .example-link {
+    display: none;
+  }
+  .info h1 {
+    font-size: 42px;
+  }
+}

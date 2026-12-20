@@ -1,11 +1,10 @@
 import { createRoot } from "react-dom/client";
 import { useState } from "react";
-import { ArrowUpRight, BookOpen, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import "@fontsource-variable/dm-sans/wght.css";
 import "@fontsource/instrument-serif/latin-400.css";
 import "@fontsource/instrument-serif/latin-400-italic.css";
 import {
-  checked,
   models,
   providers,
   sources,
@@ -31,13 +30,7 @@ function Library() {
   );
   return (
     <main className="main wrap info">
-      <div className="eyebrow">
-        <BookOpen size={15} /> PRICING REFERENCE
-      </div>
-      <h1>
-        Model <em>library.</em>
-      </h1>
-      <p>Published text token prices in USD per million. Checked {checked}.</p>
+      <h1>Model library</h1>
       <div className="panel">
         <div className="filters">
           <label className="field">
@@ -100,7 +93,7 @@ function Library() {
                       target="_blank"
                       rel="noreferrer"
                     >
-                      {m.provider} <ArrowUpRight size={12} />
+                      {m.provider}
                     </a>
                   </td>
                   <td>${m.input}</td>
@@ -157,7 +150,7 @@ function Methodology() {
           </article>
         ))}
         <Link href="/library">
-          Browse provider prices <ArrowUpRight size={15} />
+          Browse provider prices
         </Link>
       </section>
     </main>
