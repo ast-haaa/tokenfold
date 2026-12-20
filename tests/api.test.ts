@@ -155,6 +155,10 @@ test("intake reconciles actual usage, retains uncertain failure reservations, en
       }),
     });
     assert.equal(failRes.status, 503);
+    assert.match(
+      ((await failRes.json()) as { error: string }).error,
+      /provider unavailable: Intake unavailable \(\d{3}\)/,
+    );
     const usedAfterFail = (
       await db.query<{ used: number }>(
         "SELECT used FROM quotas WHERE bucket=$1 AND period=$2",

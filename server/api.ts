@@ -119,9 +119,16 @@ export function api(
       console.error("OpenAI intake failed", {
         error: err instanceof Error ? err.message : "Unknown provider error",
       });
+      const providerStatus =
+        err instanceof Error &&
+        /^Intake unavailable \(\d{3}\)$/.test(err.message)
+          ? err.message
+          : null;
       res.status(503).json({
         error:
-          "AI intake could not return a complete workload. Review the manual form instead.",
+          providerStatus
+            ? `AI intake provider unavailable: ${providerStatus}. Review the manual form instead.`
+            : "AI intake could not return a complete workload. Review the manual form instead.",
       });
     }
   });
