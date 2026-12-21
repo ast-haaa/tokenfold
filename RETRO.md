@@ -2,44 +2,82 @@
 
 ## 1. The hardest bug and how it was found
 
-The hardest bug was a production intake failure that looked like a simple application 503. The first part of the investigation showed that `/health` and report creation worked, so I did not change the UI or cost engine. I inspected the server's provider branch and saw two possibilities: no Gemini key or a provider rejection. A live request against Render established that the server was configured and reached the provider. The remaining question was the provider's actual response.
+The hardest bug was a production intake failure that initially appeared as a generic application 503. The first part of the investigation showed that `/health` and report creation worked, so I avoided changing the UI or deterministic cost engine without evidence.
 
-Earlier OpenAI work was more straightforward to identify: OpenAI returned a 429 explaining that the API account had no credits remaining. That led to a provider migration rather than adding a bypass or changing the application cap. With Gemini, a later live failure was a Zod validation error at `lines[0].requests`: the model had returned a formatted count instead of the integer required by the existing schema.
+Earlier OpenAI failures were easier to identify: the provider returned HTTP 429 because the API account had exhausted its credits. That led to a provider migration rather than introducing a bypass or weakening the application budget.
 
-I fixed this by adding aligned Gemini JSON-schema bounds and normalizing only explicit request formats such as `40,000`, `40k`, `100,000`, and plain integers before Zod validation. Invalid values still fail. The regression tests and live Render probe confirmed `40,000` became `40000`. This bug was found by reading real response shapes and following the validation path, not by assuming that structured output guaranteed compatible types.
+After migrating to Gemini, a separate live failure appeared at `lines[0].requests`. The provider had returned a formatted request count instead of the integer required by the existing Zod schema. Although structured output was enabled, the actual response still failed application validation.
+
+I fixed this by aligning Gemini's JSON-schema bounds with the application schema and normalizing recognized request formats such as `40,000`, `40k`, `100,000` and plain integers before applying strict Zod validation.
+
+Invalid values continue to fail rather than being replaced with arbitrary defaults. Regression tests and a live Render request confirmed that `40,000` became `40000` and appeared correctly in the editable review.
+
+The main lesson was that provider-level structured output does not eliminate the need for application-level validation. Following the actual response and validation path was more effective than making speculative changes to unrelated components.
 
 ## 2. A decision that changed
 
-One important decision was to keep financial estimation in deterministic application code. Gemini or OpenAI can extract a workload, but it should not calculate cache discounts, batch savings or routing totals. I kept those calculations in the shared engine, with provider prices, task tiers and the existing $5.00 daily intake guard handled separately. This made reports reproducible and prevented provider text or prompt changes from changing the arithmetic.
+My initial deployment approach included a Cloudflare Worker and D1 persistence adapter. I later reversed that decision and consolidated the application into a single Node.js and PostgreSQL architecture.
 
-I also reviewed savings logic because model changes could double count caching and batch discounts. I kept provider-specific stacking rules and routed only easy-request fractions instead of applying a percentage discount twice. The selected plan is compared as a complete plan, so a lower headline token price is not recommended when repeated prefixes or batch behavior make another option cheaper.
+Maintaining multiple persistence paths increased implementation and verification complexity. Reports, private leads and concurrent quota reservations needed consistent database behavior, and maintaining separate adapters would have made those guarantees harder to test.
 
-Moving to Render also changed the deployment design. I kept Express and PostgreSQL in one Node process, used PGlite locally and for tests, and supplied `DATABASE_URL` in production. This gave reports, leads and quota state a durable shared store. Render deployment also made server-only provider and Brevo configuration necessary.
+I selected Express with managed PostgreSQL for production and PGlite for local development and integration tests. This reduced deployment complexity while retaining durable storage and transactional quota enforcement.
+
+The trade-off is that a single Node process offers less independent scaling than separate frontend, API and background services. For the assignment's scope, however, simpler deployment and repeatable testing were more valuable.
+
+I also changed the AI provider from OpenAI to Gemini after encountering exhausted API credits. The migration preserved strict validation, manual fallback and the existing $5 daily application budget.
+
+These decisions reinforced the importance of separating infrastructure choices from product behavior. The deterministic cost engine remained independent of both the hosting architecture and AI provider, allowing the implementation to change without redesigning the core financial calculations.
 
 ## 3. How the intake contract evolved
 
-AI intake began as a prompt and JSON-schema experiment. I learned that successful provider output still needed strict application validation. The contract requires one line per distinct job, a supported model ID, bounded integer fields and an inferred-field list that records values the model had to guess.
+AI intake began as a prompt and JSON-schema experiment. I learned that successful provider output still needed strict application validation.
 
-The prompt was improved to distinguish supplied facts from estimates and to preserve explicit zeroes. It also specifies monthly request conversion and refuses to invent extra jobs or combine unrelated work. Gemini's structured output was connected to the existing Zod line and intake schemas, while a response parser validates the candidate text and finish state.
+The contract requires one line per distinct job, a supported model identifier, bounded integer fields and an inferred-field list recording assumptions, conversions and ambiguous mappings.
 
-The most important validation change was numeric request normalization. Gemini could produce a formatted count even though the UI and Zod schema require an integer. I aligned `requests` with a minimum of 1 and a maximum of one billion, then added explicit format conversion only for that field. The tests cover `40,000`, `40k`, `100,000`, invalid text and the full HTTP-to-review response flow. The editor still pauses for mandatory review and highlights inferred values.
+The prompt evolved to distinguish supplied facts from estimates, preserve valid explicit values, convert daily and weekly volumes into monthly requests and prevent unrelated jobs from being combined.
+
+One representative input was:
+
+> We run 40,000 monthly support chats on GPT-4o. Each request uses 2,000 input tokens and generates 5,600 output tokens. The prompt repeats a 60 percent shared prefix, and 30 percent of requests can wait 24 hours.
+
+The intended extraction contains 40000 requests, 2000 input tokens, 5600 output tokens, 60% prefix reuse and 30% batch eligibility. Missing quality requirements must be identified as inferred.
+
+The most important contract improvement was handling formatted request counts. I explicitly instructed the provider to return JSON integers and added normalization for recognized request-count formats before strict validation.
+
+The application still rejects malformed values and requires user confirmation before calculating costs. This prevents uncertain extraction results from silently becoming financial recommendations.
 
 ## 4. How AI tools were used
 
-AI-assisted tools helped me move faster with TypeScript, documentation, test scaffolding and provider API work. I used them to draft changes, but I personally reviewed the implementation paths, ran the tests and corrected generated code where the evidence did not match the repository.
+AI-assisted tools helped me move faster with TypeScript implementation, documentation, test scaffolding, debugging and provider API integration.
 
-For example, the daily budget test exposed a real concurrency problem I had to verify against PGlite rather than accept a mocked result. I also reviewed provider payloads and response shapes when switching from OpenAI to Gemini. When Render returned provider errors, I followed the server branch and live HTTP response instead of treating the 503 as a UI issue.
+I used these tools to draft changes, but I reviewed implementation paths, ran automated checks and corrected generated work when the available evidence did not match the application.
 
-I checked official pricing pages and provider model pages, then separated the result from my own model-tier judgments. I also reviewed the screenshots and verified which controls and labels were actually visible. Generated code was not presumed correct: lint, type-check, tests and production builds gave repeatable checks. Browser and API smoke checks then confirmed report navigation and live intake behavior.
+One concrete issue identified during AI-assisted development was the assumption that provider-level structured output would always produce application-compatible numeric types. Live Gemini responses demonstrated otherwise when formatted request counts failed Zod validation.
 
-AI tools did not provide customer interviews or independent quality benchmarks. I did not add customer quotes to compensate. The remaining limitation is real workload validation from teams paying for production API usage.
+Rather than weakening the schema or accepting arbitrary defaults, I inspected the response shape and introduced narrowly scoped normalization followed by strict validation.
+
+The daily budget implementation also required database-backed concurrency verification rather than relying only on mocked provider responses.
+
+For pricing and model selection, I reviewed provider references and separated catalog assumptions from model-quality judgments. Complete independent verification remains necessary for some entries.
+
+Lint, type-checking, automated tests, production builds and live smoke checks provided repeatable verification rather than treating generated code as inherently correct.
+
+AI tools did not provide genuine customer interviews or independently measured model-quality results. I did not fabricate customer quotations or commercial outcomes to compensate for those limitations.
 
 ## 5. Self-rating
 
-- **Discipline: 7/10.** The Git history and build log provide an audit trail, and I ran consistent verification before changing providers or UI states. Some dates and hours are approximated, and no recording is available for every working session.
-- **Code quality: 8/10.** The shared Zod schemas, PGlite/PostgreSQL tests and deterministic engine are the strongest parts. The strict provider response and numeric regressions demonstrate that I tested the implementation at boundaries, although live-provider retries could need more observability over time.
-- **Design sense: 8/10.** The workload editor, report breakdown and review banner keep the interface focused. The verified December 20 mobile Lighthouse result was strong: Performance 95, Accessibility 100, Best Practices 100 and SEO 100.
-- **Problem-solving: 9/10.** I identified the Render/PostgreSQL path, resolved the Brevo sender and IP authorization requirement until email arrived, and moved from exhausted OpenAI credits to Gemini without weakening validation or the $5 daily cap. The Gemini numeric failure was traced to a concrete response-shape mismatch.
-- **Product thinking: 6/10.** The core product clearly distinguishes API costs from subscriptions and separates technical savings from hypothetical commitment savings. The next useful step is confirmed customer research with real API-bill owners, held-out prompt testing and repeated workload evaluation before model migration recommendations.
+- **Discipline: 7/10.** The Git history and six-day build log provide an audit trail. I ran verification during development and provider changes, although working hours are approximate and not every session was recorded.
 
-I would not describe the project as fully validated with customers. It does have a deployed backend, live report creation, live Gemini intake, successful Brevo delivery and automated checks. The missing evidence is customer usage, controlled extraction quality across diverse prompts and a final demo video.
+- **Code quality: 8/10.** Shared schemas, deterministic calculations, database-backed integration tests and numeric regression coverage are the strongest parts. Production observability and provider failure monitoring could be improved.
+
+- **Design sense: 8/10.** The workload editor, editable AI review and savings breakdown prioritize clarity. The full-stack Render deployment achieved mobile Lighthouse scores of 97 Performance, 100 Accessibility, 100 Best Practices and 100 SEO on December 21, 2026.
+
+- **Problem-solving: 9/10.** I resolved production database configuration, Brevo sender and IP authorization issues, exhausted OpenAI credits and Gemini numeric validation failures without removing core application safeguards.
+
+- **Product thinking: 6/10.** The product distinguishes API costs from subscriptions and separates technical savings from hypothetical commitment discounts. However, confirmed research with paying API customers and controlled workload evaluations remain necessary.
+
+TokenFold has a deployed backend, database-backed reports, live Gemini intake, successful Brevo email receipt and recorded automated verification.
+
+The final 9-minute and 27-second product demonstration is linked in the README.
+
+The project demonstrates working functionality, but I would not describe it as commercially validated. The next priority is genuine customer research, controlled extraction-quality evaluation and workload-specific validation of model recommendations.

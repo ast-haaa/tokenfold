@@ -1,45 +1,55 @@
 # Metrics
 
-## North Star
+## North Star metric
 
-**Monthly reports that produce a qualified lead:** the number of distinct, valid reports whose authors voluntarily submit a lead for a paid-consumption use case. A qualified lead should be a separate person or company, not another share-link view. This reflects genuine user value because the user has completed a report and chosen further help.
+**Monthly reports that generate qualified leads.**
 
-No North Star volume is currently recorded; this is a proposed measure.
+This measures the number of distinct completed reports whose authors voluntarily express interest in Meterline's services and have a relevant metered LLM API workload.
 
-## Supporting metrics
+It connects user value with business value: visitors receive useful cost estimates, while Meterline identifies potential customers with meaningful optimization opportunities.
 
-- **Workload submissions:** distinct manual or Gemini intake submissions. Formula: successful `POST /api/intake` plus manual workload submissions / visitors.
-- **Report-generation success:** reports created with HTTP `201` from `POST /api/reports`, divided by report-generation submissions.
-- **Report sharing:** share-link copies or native share completions, divided by completed reports.
-- **Lead capture:** lead forms submitted, divided by completed reports.
-- **Lead conversion:** paying customers created within 30 days, divided by qualified leads. No booking or payment system is implemented yet.
+TokenFold is an occasional-use tool, so daily active users would not accurately represent its success.
 
-The funnel is: landing visit → workload submission → review confirmation → report creation → share or email → lead intent → qualified lead → proposed paid conversion.
+## Three primary input metrics
+
+| Metric | Measurement | Initial target |
+|---|---|---|
+| Workload completion rate | Completed reports / visitors who start a workload | 25% |
+| Report sharing rate | Reports shared or emailed / completed reports | 20% |
+| Qualified lead conversion | Qualified leads / completed reports | 10% |
+
+These targets are initial hypotheses rather than measured production results.
+
+## Conversion funnel
+
+Landing visit → workload submission → review confirmation → report generation → report sharing or email → qualified lead → consultation → paying customer.
+
+Additional supporting metrics include consultation booking rate and conversion from qualified leads to paying customers.
 
 ## Operational metrics
 
-- **Gemini intake success:** successful parsed lines divided by Gemini intake requests. Target hypothesis: at least 95%.
-- **AI response latency:** median and 95th percentile time from request to valid parsed data. Target hypothesis: median under 3 seconds and p95 under 15 seconds.
-- **Cost per report:** provider tokens, Render/PostgreSQL usage and Brevo sends divided by reports. Gemini free-tier usage is currently estimated at no API cost, but future paid usage must be measured.
-- **Validation failure rate:** malformed, extra-field or out-of-range responses divided by provider responses.
-- **Email delivery success:** accepted Brevo `messageId` counts divided by email attempts. Delivery to an external inbox is verified manually.
+- **AI intake success:** Valid structured responses divided by total Gemini intake requests.
+- **AI response latency:** Median and 95th percentile time required to return validated workload data.
+- **Cost per report:** AI provider, hosting, database and email costs divided by completed reports.
+- **Validation failure rate:** Invalid structured responses divided by total provider responses.
+- **Email acceptance rate:** Successful Brevo message IDs divided by email delivery attempts.
 
-## Proposed targets
-
-These are hypotheses:
-
-- 25% of visitors who start a workload complete a report.
-- 20 of 100 completed reports are shared or emailed.
-- 10% of completed reports create a lead.
-- 10% of qualified leads become paying customers.
-- Less than 5% of Gemini responses fail Zod or JSON validation.
-
-Targets should inform experiments, not be reported as current results.
+Provider acceptance should be distinguished from confirmed inbox delivery.
 
 ## Measurement strategy
 
-The product currently stores reports and leads in PostgreSQL, and Brevo delivery status is recorded in lead rows. It does not collect browser analytics or identify users.
+The current application stores reports and leads in PostgreSQL and records transactional email status. Browser analytics, consultation booking and payment tracking are not currently implemented.
 
-Future instrumentation should be privacy-conscious: use a random first-party session identifier and opaque report ID, with no workload text or personal fields in analytics. Store campaign source only when explicitly linked to consent. Deduplicate shares and leads so that one report remains one report.
+I would first instrument workload starts, successful report creation, share actions and lead submissions. These events would identify where visitors leave the conversion funnel.
 
-The first test should compare live inputs with report completion and lead intent. High completion with low sharing may indicate usability or value problems. High sharing with low leads may indicate that the free report is useful but the consultation threshold is not.
+Analytics would use anonymous first-party session identifiers and opaque report IDs. Workload descriptions, email addresses and company information would not be included in analytics events.
+
+## Decision thresholds
+
+If fewer than 25% of visitors who start a workload complete a report, I would investigate input complexity, AI extraction reliability and the review experience.
+
+If fewer than 5% of the first 100 completed reports generate qualified leads, I would revisit the target audience, consultation messaging and savings thresholds before expanding distribution.
+
+If more than 5% of AI intake requests fail validation, I would prioritize extraction reliability and prompt improvements over additional features.
+
+These thresholds provide measurable reasons to change direction rather than relying on vanity metrics or assumptions about user engagement.

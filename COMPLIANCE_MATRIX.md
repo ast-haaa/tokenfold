@@ -1,49 +1,70 @@
-# Assignment compliance matrix
+# Assignment Compliance Matrix
 
-Status values: **PASS** is supported by code plus live or automated evidence; **PARTIAL** has implemented and verified parts with a remaining limitation; **PENDING** is not yet completed; **FAIL** has a verified current mismatch.
+**Status definitions:** PASS indicates implemented functionality with recorded verification. PARTIAL indicates remaining verification, research or specification limitations. PENDING indicates incomplete work. FAIL indicates a confirmed mismatch.
 
-| Requirement | Status | Evidence / blocker |
+| Requirement | Status | Evidence |
 |---|---|---|
-| Landing page and workload editor | PASS | React editor and landing page are implemented. Render and GitHub Pages deployments expose the calculator. |
-| Manual workload calculation | PASS | Shared deterministic engine calculates input, output, caching, routing and batch costs; engine tests cover these paths. |
-| Gemini AI intake and editable review | PASS | Live Render request extracted 40,000 requests, 2,000 input, 5,600 output, 60% prefix and 30% batch, returned valid structured data and editable inferred fields. |
-| Structured validation and numeric handling | PASS | Zod, Gemini JSON schema, request normalization and all 31 automated tests are implemented. PROMPTS.md now contains the exact source prompt and runtime JSON schema; the synchronization test passes. |
-| PostgreSQL report persistence | PASS | PGlite/PostgreSQL migrations and `/api/reports` storage tests pass. Live `/health` and report creation are verified on Render. |
-| Transactional email | PASS | Brevo integration resolved the sender/IP authorization issue and successfully delivered external email. Brevo is the implemented provider; this differs from an assignment that expected Resend or another named provider. |
-| Public report URLs | PASS | Live Render report ID `c5cf0317-16f0-4d46-8162-552e69054993` returned a public report URL. |
-| Dynamic OG/Twitter metadata | PASS | Live HTML contained canonical, `og:title`, `og:description`, `og:url`, `og:image`, `twitter:card` and `twitter:title`. |
-| Social card PNG | PASS | Live `/api/cards/c5cf0317-16f0-4d46-8162-552e69054993.png` returned HTTP 200 and a PNG file. |
-| Render deployment | PASS | `https://tokenfold.onrender.com/health` returned `{"ok":true}` and report creation was verified. |
-| GitHub Pages deployment | PASS | The standalone browser edition is deployed at `https://ast-haaa.github.io/tokenfold/`. |
-| Six-provider pricing catalog | PARTIAL | The 19 model IDs were cross-checked against PRICING_SOURCES.md and the catalog. Several future/proprietary model names and benchmark claims remain assumptions rather than fully independent benchmark evidence. |
-| Quality-tier classifications | PARTIAL | All 19 models are classified and documented. Tier values are explicitly heuristic; held-out customer workload evidence is not available. |
-| Five cost-engine test categories | PASS | Tests cover baseline rates, cache, batch, routing, commitment, model selection and invalid inputs. |
-| Two LLM intake validation categories | PASS | Tests cover Gemini structured output, formatted and invalid request counts, malformed/refused responses and inferred fields. |
-| IP and application rate limiting | PASS | Intake and lead limits use hashed IP buckets; report creation has a separate limit. Automated concurrency tests verify `$5.00` budget and HTTP 429 behavior. |
-| Hard `$5` daily LLM cap | PASS | Atomic PostgreSQL/PGlite reservation enforces `DAILY_BUDGET_MICROS = 5,000,000`; tests verify concurrent and exhausted-budget behavior. |
-| Automated verification | PASS | Final run: 31/31 tests passed. Lint and type-check passed. Production build passed. |
-| GitHub Actions | PASS | Latest accessible runs for commit `d1279c0`: `Verify TokenFold` and `Publish browser calculator` completed successfully. |
-| Commit history | PASS | Commits span December 16, 17, 18, 19 and 20, 2026: at least five distinct calendar dates. |
-| Mobile Lighthouse | PASS | Verified December 20, 2026: Performance 95, Accessibility 100, Best Practices 100, SEO 100; FCP 0.9 s, LCP 1.6 s, TBT 250 ms, CLS 0.018, Speed Index 1.9 s. |
-| README | PASS | Includes live Render URL, repository, implementation features, setup, environment variables, screenshots and pending demo status. |
-| README screenshots | PASS | Four genuine images exist in `media/`: workload, savings, model library and mobile calculator. |
-| Required Markdown files | PASS | README, RETRO, GTM, UNIT_ECONOMICS, TESTS, PRICING_SOURCES, MODEL_TIERS, PROMPTS, BUILD_LOG and LANDING_COPY are present. |
-| Word limits | PASS | GTM is 675 words, Unit Economics 594, Metrics 443. GTM/Unit/Metrics meet their limits. Every RETRO mandatory section is 150–400 words. |
-| Build log | PENDING | Five completed dates are documented; Day 6 is correctly marked pending. The final demo video remains pending. |
-| Customer interviews | PENDING | No genuine paying-API customer interviews or quotes are claimed. Existing subscription-user profiles and research limitations are preserved. |
-| Demo video | PENDING | The demo video is explicitly pending; no fabricated URL or completion is recorded. |
-| Secret scan | PARTIAL | Tracked Git files contain no private key or `.env` file and the repository has an example environment file. Live environment secrets remain outside Git; a full git-history and external-secret scan would provide stronger evidence. |
-| AI-assisted development disclosure | PASS | RETRO documents AI-assisted work and explicitly distinguishes personal review/testing from provider and customer evidence. |
+| Landing page and workload editor | PASS | Responsive React landing page and workload editor are implemented and deployed. |
+| Manual workload calculation | PASS | Deterministic TypeScript engine supports multiple workload lines and cost comparisons. |
+| Plain-English AI intake | PASS | Gemini extracts structured workload parameters from natural-language descriptions. |
+| Editable AI review | PASS | Inferred fields are visible and editable. Calculation requires user confirmation. |
+| Structured validation | PASS | Gemini JSON schema, strict Zod validation and formatted request-count normalization are implemented. |
+| Manual fallback | PASS | The manual workload editor remains available when AI intake fails or is unavailable. |
+| Workload draft persistence | PASS | Workload drafts are retained locally in the browser. |
+| Six-provider pricing catalog | PARTIAL | Nineteen models across six providers. DeepSeek and Together AI lack a distinct third tier. Some provider-specific pricing rules remain unverified. |
+| Task-specific model quality tiers | PARTIAL | All nineteen models have documented task-specific classifications, provider references and engineering rationale. Independent task-level validation remains incomplete. |
+| Deterministic cost engine | PASS | Calculates baseline costs, model replacements, caching, batch processing and routing. |
+| Discount attribution | PASS | Provider-specific discount rules prevent double-counting. |
+| Hypothetical commitment discount | PASS | Optional 20% commitment discount is applied separately from technical savings. |
+| Savings report | PASS | Displays monthly and annual estimates, optimization recommendations and savings breakdowns. |
+| High- and low-savings CTAs | PASS | Savings-dependent consultation and update-interest flows are implemented. |
+| PostgreSQL report persistence | PASS | Live report creation and database-backed persistence were verified on Render. |
+| Lead capture | PASS | Private lead records are stored separately from public report data. |
+| Transactional email | PARTIAL | Production email delivery through Brevo was successfully verified by the developer. Functional delivery passes; Brevo is a disclosed substitution for the specified providers. |
+| Public report URLs | PASS | Unique public report URLs are generated using UUIDs. |
+| Dynamic social metadata | PASS | Server-rendered Open Graph and Twitter metadata were verified. |
+| Dynamic social card | PASS | The live social card endpoint returned HTTP 200 and a valid PNG. |
+| IP-based rate limiting | PASS | Intake, lead and report endpoints enforce separate request limits. |
+| Hard $5 daily AI budget | PASS | Atomic database reservations and concurrency tests cover application-level budget enforcement. |
+| Server-side API credentials | PASS | AI and email provider credentials are configured on the server. |
+| Render deployment | PASS | The full-stack application is deployed at https://tokenfold.onrender.com. |
+| GitHub Pages deployment | PASS | Standalone calculator is deployed at https://ast-haaa.github.io/tokenfold/. |
+| Mobile Lighthouse | PASS | Full-stack Render mobile audit: Performance 97, Accessibility 100, Best Practices 100 and SEO 100. All required thresholds exceeded. |
+| Automated cost-engine tests | PASS | Tests cover baseline pricing, caching, batch, routing, commitment discounts and invalid inputs. |
+| AI validation tests | PASS | Tests cover structured responses, malformed values, formatted counts and inferred fields. |
+| Automated verification | PASS | Last recorded verification: 31 passing tests, successful lint, type-check and production build. |
+| GitHub Actions | PASS | Successful verification and browser deployment workflows were recorded during development. |
+| Commit history | PASS | Commits span five distinct calendar dates from December 16–20, 2026. |
+| README documentation | PASS | Includes deployment links, setup instructions, environment variables, technical decisions, screenshots and demo link. |
+| README screenshots | PASS | Four product screenshots are included in the repository. |
+| Demo video | PASS | A 9-minute and 27-second product demonstration is linked in README.md. |
+| Architecture documentation | PASS | Includes system diagram, data flow, stack rationale, cost controls and proposed scaling strategy. |
+| Build log | PASS | Six dated entries follow the required Hours worked, Shipped today, Learned, Stuck on and Tomorrow format. |
+| Retrospective | PASS | Covers implementation challenges, decisions, prompt evolution, AI-assisted development and self-assessment. |
+| Go-to-market strategy | PASS | Documents target customers, acquisition channels, distribution strategy and initial targets. |
+| Unit economics | PASS | Documents customer value, pricing assumptions, acquisition costs and revenue projections. |
+| Pricing sources | PARTIAL | Official provider references and catalog assumptions are documented. Conservative caching rules are retained where published rates or eligibility are uncertain. |
+| Prompt documentation | PASS | Includes the exact system prompt, runtime schema, validation approach, design rationale and failed approaches. |
+| Landing copy | PASS | Includes headline, subheadline, CTAs, product evidence and five FAQs. |
+| Metrics documentation | PASS | Includes North Star metric, three input metrics, instrumentation priorities and numerical decision thresholds. |
+| Customer conversations | PARTIAL | Preliminary conversations with subscription-based AI users are documented. Required paying-API customer interviews remain incomplete. |
+| Required Markdown files | PASS | All required documentation files are present. |
+| Secret handling | PARTIAL | A pattern-based scan of reachable Git history found no matching secrets outside .env.example. Historical template matches require placeholder confirmation. |
+| AI-assisted development disclosure | PASS | RETRO documents AI assistance, implementation decisions and verification responsibilities. |
 
-## Mandatory blockers
+## Remaining limitations
 
-1. Complete paying-API customer interviews or explicitly submit the assignment as incomplete for that requirement.
-2. Record and link the final demo video.
-3. Complete or replace the pending Day 6 work if the assignment requires a sixth active development day.
+1. Customer research is limited to subscription-based AI users.
+2. Brevo was selected as an alternative transactional email provider.
+3. Additional pricing, benchmark and production verification remains outstanding.
 
-## Optional improvements
+## Verification summary
 
-1. Verify independent live benchmark evidence for model-tier placements.
-2. Add full-browser Lighthouse evidence on the final public full-stack Render URL.
-3. Add campaign attribution and a booking/payment event system.
-4. Add provider usage and cost reporting from live billing, without enabling paid billing.
+- Full-stack deployment: https://tokenfold.onrender.com
+- Standalone calculator: https://ast-haaa.github.io/tokenfold/
+- Source repository: https://github.com/ast-haaa/tokenfold
+- Last recorded automated test result: 31 passing tests.
+- Mobile Lighthouse: Render deployment scored 97 Performance, 100 Accessibility, 100 Best Practices and 100 SEO on December 21, 2026.
+- Product demonstration: 9 minutes and 27 seconds, linked in README.md.
+
+The matrix reflects recorded implementation and verification evidence. Proposed improvements and commercial assumptions are not presented as completed functionality.

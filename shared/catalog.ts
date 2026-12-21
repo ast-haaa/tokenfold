@@ -1,4 +1,4 @@
-export const checked = "2026-12-17";
+export const checked = "2026-12-21";
 export type BatchCacheMode = "none" | "multiplicative" | "standard_read";
 export const tasks = {
   chat: "Chat assistant",
@@ -349,6 +349,20 @@ export const models = [
     1,
     "222222",
     "Hosted open weights with a distinct provider rate.",
+  ),
+  model(
+    "Together AI",
+    "glm-5.3-flash",
+    "GLM-5.3-Flash",
+    0.15,
+    0.50,
+    0.03,
+    0.15,
+    4096,
+    1,
+    "111111",
+    "Lower-cost hosted model; validate task-specific quality before migration.",
+    true,
   ),
 ];
 export const byId = Object.fromEntries(models.map((m) => [m.id, m])) as Record<

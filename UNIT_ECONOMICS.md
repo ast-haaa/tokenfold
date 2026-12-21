@@ -1,68 +1,126 @@
 # Unit Economics
 
-These are planning estimates, not observed customer revenue or actual acquisition results. TokenFold is currently free to use.
+These are planning estimates, not observed revenue, acquisition costs or customer results. TokenFold is currently free to use.
+
+## Customer value and pricing
+
+The target customer is a startup spending $5,000–$20,000 monthly on LLM APIs.
+
+For a team spending $10,000 per month, a validated 20% technical cost reduction would save $2,000 monthly or $24,000 annually.
+
+A proposed subscription of $149 per month would represent:
+
+- Annual contract value: $1,788.
+- Annual customer savings after subscription: $22,212.
+- Gross savings-to-subscription ratio: approximately 13.4x.
+
+This is an illustrative value proposition, not a guaranteed saving.
+
+The proposed paid offering would include saved workloads, recurring cost reviews, price-change alerts and optimization support. These are commercial roadmap features, not claims about current functionality.
 
 ## Cost per report
 
-A report that uses no Gemini intake is mostly a database and server operation. I estimate $0.001–$0.005 for hosting and database work, plus $0.00 for model inference. Sending the report by email can add roughly $0.001–$0.005, subject to Brevo's plan.
+A manual report is estimated to cost $0.001–$0.005 in hosting and database resources. Email delivery may add $0.001–$0.005.
 
-Gemini 3.5 Flash-Lite is currently listed with free eligible API usage, so the application does not have a live provider invoice for a successful intake. I do not treat this as permanent. The app's existing guard reserves at conservative paid-model rates. The worst-case intake envelope is about 20,000 input tokens plus 1,600 output tokens. At the guard rates used in the code, the reserved cost is:
+Eligible Gemini free-tier intake currently avoids direct inference charges. However, free usage is not assumed to continue indefinitely.
+
+The application's conservative intake reservation is:
 
 `(20,000 / 1,000,000 × $0.75) + (1,600 / 1,000,000 × $4.50) = $0.0222`
 
-This is a budget reservation, not a Gemini bill. If paid Gemini or a comparable model is used, I estimate $0.02–$0.03 per intake. Mixed report volume could therefore cost roughly:
+This represents a budget reservation rather than an actual Gemini invoice.
 
-- Free-tier estimate: `$0.002–$0.010 per report`, excluding support labor.
-- Paid-production estimate: `$0.02–$0.04 per report`, including intake, database, hosting and email.
+Estimated blended report costs:
 
-## Operating assumptions
+- Free-tier operation: $0.002–$0.010 per report.
+- Paid production operation: $0.02–$0.04 per report.
 
-I estimate a small paid deployment at $25–$50 per month for Render hosting and managed PostgreSQL, depending on the selected plans. Brevo may be free for low email volume, then may cost roughly $25–$50 per month as sending increases. These estimates are placeholders until live usage reaches a stable bill. Gemini, hosting and database prices can change, so they should be rechecked before setting paid prices.
+Initial hosting and managed database expenses are estimated at $25–$50 monthly, with email costs potentially increasing as volume grows.
 
-## Customer economics
+## Customer acquisition cost
 
-The proposed subscription is $149 per month for repeat report access, saved work, price-drop alerts and a higher-touch account plan. An alternative $49 plan could reduce risk for small teams, but it is not needed for this base calculation. The projected average revenue per customer is $149/month.
+The initial acquisition strategy prioritizes organic distribution rather than paid advertising.
 
-Assume 25% of visitors complete a report, 10% of report authors submit a lead, and 10% of leads become paying customers. The visitor-to-paying-customer conversion is:
+| Channel | Estimated acquisition effort | Expected customers | Estimated CAC |
+|---|---:|---:|---:|
+| Developer communities | $120 | 2 | $60 |
+| Technical newsletters | $150 | 2 | $75 |
+| Direct founder outreach | $300 | 3 | $100 |
+| Meterline-led distribution | $200 | 4 | $50 |
+
+Acquisition effort includes the estimated value of founder time, content preparation and outreach.
+
+The illustrative blended CAC is:
+
+`$770 ÷ 11 = $70`
+
+A conservative $100 CAC is used for subsequent calculations.
+
+Meterline-led distribution assumes access to relevant existing customer relationships or distribution channels. That access has not been established.
+
+## Conversion funnel
+
+For every 1,000 qualified visitors, assume:
+
+| Funnel stage | Conversion | Expected volume |
+|---|---:|---:|
+| Visitors | — | 1,000 |
+| Completed reports | 25% | 250 |
+| Consultation requests | 10% of reports | 25 |
+| Paying customers | 10% of consultations | 2.5 |
+
+Overall visitor-to-customer conversion:
 
 `25% × 10% × 10% = 0.25%`
 
-Out of 1,000 visitors, this yields 2.5 estimated customers. At $149/month, first-month revenue is $372.50.
+At $149 per customer, expected first-month recurring revenue is $372.50.
 
-I estimate $150 of marketing effort or paid distribution per 1,000 visitors, plus $30 of sales time. CAC is:
+With $100 CAC per customer, acquiring 2.5 customers costs approximately $250.
 
-`($150 + $30) ÷ 2.5 = $72`
+## Gross margin and profitability
 
-I will use a conservative rounded CAC of $100 for the remaining calculations.
+Assume monthly variable infrastructure, email, inference and support costs of $15 per paying customer.
 
-## Margin and payback
+- Monthly revenue: $149.
+- Monthly gross profit: $134.
+- Gross margin: 89.9%.
+- CAC payback: approximately 0.75 months.
+- First-year gross profit before acquisition costs: $1,608.
+- First-year contribution after CAC: $1,508.
 
-Assume $15/month per customer for variable infrastructure, email, provider use and support:
+These calculations exclude fixed engineering salaries, taxes, refunds and unexpected support costs.
 
-- Monthly gross profit: `$149 - $15 = $134`
-- Gross margin: `$134 ÷ $149 = 89.9%`
-- CAC payback: `$100 ÷ $134 = 0.75 months`
+## Path to $1 million ARR in 18 months
 
-The fast payback depends on low support workload and immediate payment. It does not include engineering salaries, taxes or customer refunds.
+At $149 per month:
 
-## $1 million ARR
+`Annual revenue per customer = $149 × 12 = $1,788`
 
-At $149/month, annual revenue per customer is:
+`Required active customers = $1,000,000 ÷ $1,788`
 
-`$149 × 12 = $1,788`
+The target is approximately 560 active paying customers.
 
-Required customers:
+| Milestone | Active customers | MRR | ARR |
+|---|---:|---:|---:|
+| Month 3 | 20 | $2,980 | $35,760 |
+| Month 6 | 75 | $11,175 | $134,100 |
+| Month 9 | 160 | $23,840 | $286,080 |
+| Month 12 | 280 | $41,720 | $500,640 |
+| Month 15 | 420 | $62,580 | $750,960 |
+| Month 18 | 560 | $83,440 | $1,001,280 |
 
-`$1,000,000 ÷ $1,788 = 559.3`, rounded to **560 paying customers**
+Ignoring churn, acquiring 560 customers at a 0.25% visitor-to-customer conversion requires 224,000 qualified visitors over 18 months.
 
-At the projected 0.25% visitor-to-paying conversion, reaching 560 customers requires:
+At an assumed 5% monthly churn rate, acquiring approximately 47 new customers per month consistently would produce around 566 active customers by month 18.
 
-`560 ÷ 0.0025 = 224,000 qualified visitors`
+That scenario requires approximately 18,800 qualified visitors monthly and $4,700 in monthly acquisition effort at the assumed CAC.
 
-If the same visitor volume is spread over 12 months, that is about 18,667 visitors/month. This does not include the $49 plan or customer churn. At 5% monthly churn, gross customer need is higher and revenue growth must replace lost accounts.
+The milestone table is an illustrative growth target, while the constant-acquisition calculation is a separate churn-adjusted scenario.
 
-## Key risks
+## Validation priorities
 
-Visitor, lead and paid conversion rates are estimates, not actual results. Gemini free-tier quota may change, paid provider prices may be introduced, and Render or Brevo may increase costs. CAC may rise if community traffic does not convert or if direct outreach requires more sales time.
+The largest uncertainties are customer willingness to pay, acquisition conversion, support requirements and actual achievable API savings.
 
-The main validation actions are to measure report completion, email and consultation intent, and actual conversion to paid customers. No claimed revenue, customer base or CAC currently supports a full commercial forecast.
+Before expanding spending, I would validate report completion, consultation conversion, paid retention and realized customer savings.
+
+No current customer revenue, measured CAC or retention data supports these projections.

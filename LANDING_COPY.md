@@ -1,70 +1,67 @@
-# TokenFold landing copy
+# TokenFold Landing Copy
 
-## Headline
+## Hero headline
 
 **Find the lowest-cost model mix for your LLM workload.**
 
 ## Subheadline
 
-Enter monthly volume, token usage and quality needs to compare metered API costs across models, prompt caching, batch processing and routing. Build a shareable estimate before changing production traffic.
+Compare LLM API costs across models, caching, batch processing and routing. Estimate potential savings and generate a shareable report.
 
 ## Primary CTA
 
 **Generate a free cost report**
 
-Enter a workload manually or describe it with AI. Review inferred fields, confirm the assumptions and generate a free report.
+Enter your workload manually or describe it with AI. Review your inputs and discover potential savings without creating an account.
 
 ## High-savings CTA
 
 **Saving more than $1,000 per month?**
 
-Request a demo Meterline consultation about a possible routing or capacity plan. The calculator's 20% commitment is hypothetical and is separate from the technical savings in your report.
+Request a Meterline consultation to explore routing and committed API capacity. The hypothetical 20% commitment discount is shown separately from technical savings.
 
 ## Low-savings CTA
 
-**Saving less than $50 per month?**
+**Already running an efficient workload?**
 
-Email your report and opt in to price-drop updates. This keeps the estimate available while we notify you when provider prices or your workload assumptions change.
+Save your report and register your interest in future price-drop updates.
 
 ## How it works
 
-1. Enter requests per month, input and output tokens, task type and minimum quality.
-2. Optionally describe the workload in plain English and review the extracted fields.
-3. Compare current and optimized spend, caching, batch and routing options.
-4. Review the technical savings separately from the hypothetical 20% commitment.
-5. Copy a share link or email the report.
+1. Enter your monthly requests, token usage, task type and minimum quality requirement.
+2. Alternatively, describe your workload in plain English and review the AI-extracted fields.
+3. Compare model prices, caching, batch processing and routing opportunities.
+4. Review your estimated monthly and annual savings.
+5. Share your report through a public link or receive it by email.
 
-## Product evidence
+## Social proof — verified product evidence
 
-**Verified product capabilities**
+- 31 passing automated tests.
+- Successful Gemini extraction of a 40,000-request workload.
+- PostgreSQL-backed shareable reports.
+- Successful transactional email receipt through Brevo.
+- Mobile Lighthouse scores of 95 Performance, 100 Accessibility and 100 Best Practices on the GitHub Pages edition.
 
-- Live Render deployment at `https://tokenfold.onrender.com`
-- 31 passing automated tests
-- Successful Gemini extraction of a 40,000-request workload with editable inferred fields
-- Successful Brevo external email delivery
-- Shareable reports backed by PostgreSQL
-- Mobile Lighthouse scores of 95 Performance, 100 Accessibility, 100 Best Practices and 100 SEO
-
-These are implementation results, not customer testimonials or commercial performance claims.
+These are verified development results, not customer testimonials or commercial performance claims.
 
 ## FAQs
 
-### How are LLM costs and savings calculated?
+### How accurate is this?
 
-TokenFold starts with the current model's metered input and output token rates, then compares eligible models at the selected quality floor. It also accounts for repeated-prefix caching and batch eligibility when the provider supports those features. Technical savings are shown separately from the hypothetical 20% Meterline commitment.
+TokenFold uses deterministic calculations based on published API prices, workload inputs and documented assumptions. Actual costs may vary depending on usage patterns, provider pricing and model behavior. Validate recommendations using representative workloads before changing production traffic.
 
 ### Which providers and models are supported?
 
-The catalog includes OpenAI, Anthropic, Google, Mistral, DeepSeek and hosted Together AI models. Provider prices and cache or batch rules are documented separately from their model-tier assumptions.
+TokenFold includes models from OpenAI, Anthropic, Google Gemini, Mistral, DeepSeek and Together AI. Pricing sources and task-specific quality assumptions are documented separately.
 
 ### Does TokenFold support monthly AI subscriptions?
 
-No. TokenFold estimates metered LLM API usage. Consumer subscriptions such as Claude Pro or ChatGPT plans are fixed-price products and are not used in the API cost calculations.
+No. TokenFold estimates metered LLM API usage rather than fixed-price subscriptions such as Claude Pro or ChatGPT plans.
 
 ### Will switching to cheaper models affect quality?
 
-It might. TokenFold applies a minimum quality tier, but a tier is an engineering judgment rather than a guarantee of equivalent accuracy. Run held-out prompts and representative edge cases before changing production traffic.
+It may. TokenFold considers your minimum quality requirement when recommending alternatives. Model tiers are engineering estimates, not guarantees of equivalent performance. Test recommended models against your actual workload before migrating.
 
-### How is workload and personal information handled?
+### Is my data stored?
 
-The workload and report snapshot are available through a public report link. Email, company, role and monthly-spend lead fields are stored separately and are not included in the public report. Gemini and Brevo calls use server-side API keys, and provider or budget errors return the visitor to the manual workflow.
+Workload parameters and calculated results are stored in a shareable report. Anyone with the public report link can access those results. Email addresses, company names, roles and other lead information are stored separately and excluded from public reports. Provider API keys remain on the server.

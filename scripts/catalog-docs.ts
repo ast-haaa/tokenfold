@@ -19,7 +19,7 @@ const notes: Record<string, string> = {
   DeepSeek:
     "Uses peak rates for both direct plans (`deepseek-v4-pro` and `deepseek-flash`). Off-peak is half these rates during off-peak UTC windows. Uses 64-token cache storage blocks. Legacy aliases resolve to Flash. The rate card provides no third mid-tier endpoint or 24-hour batch discount.",
   "Together AI":
-    "Uses serverless inference (`Kimi K3.1 Pro`, `DeepSeek V4.1 Flash 1214` FP4 endpoint). Together AI's 50% batch discount list applies only to selected audio models, so these text models use ordinary rates for deferred traffic.",
+    "Uses serverless inference (`Kimi K3.1 Pro`, `DeepSeek V4.1 Flash 1214` FP4 endpoint). Together AI's 50% batch discount list applies only to selected audio models, so these text models use ordinary rates for deferred traffic. GLM-5.3-Flash costs .15 input, .50 output and .03 cached input per 1M tokens. Cache write misses use standard input pricing. No batch discount is assumed. The 4,096-token minimum prefix is a conservative implementation assumption, not a published GLM-specific threshold.",
 };
 let pricing =
   "# Published API prices\n\nAll rates are USD per one million billable text tokens. Cache misses use the write price shown below. Batch columns give the input and output rates before caching.\n";
@@ -150,7 +150,10 @@ const proof: Record<string, [string, string]> = {
     "https://api-docs.deepseek.com/updates/",
     "Benchmark evidence: Hosted DeepSeek V4.1 Flash 1214 FP4 checkpoint (same Terminal-Bench ~61.1% family; quantization/hosting settings can affect tail accuracy). Engineering judgment: Balanced (2) across tasks.",
   ],
-};
+  "glm-5.3-flash": [
+    "https://www.together.ai/models/glm-5-3-flash",
+    "Evidence: Together AI describes GLM-5.3-Flash as a coding and agentic model with multimodal input and a 1M-token context window. These are provider-published capability claims, not independent benchmark scores. Engineering judgment: retain the catalog's conservative economy classification (1) pending held-out task-specific evaluation.",
+  ],};
 let tiers =
   "# Task-specific model tiers\n\nUse 0 for excluded, 1 for economy, 2 for balanced and 3 for frontier. The three user settings admit floors of 1, 2 and 3. For example, economy still excludes a model marked 0 for an agentic task. Each row below separates **Benchmark evidence** (public leaderboards and official model cards reviewed on " +
   checked +

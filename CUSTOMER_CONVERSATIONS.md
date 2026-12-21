@@ -1,69 +1,105 @@
 # Customer Conversations
 
-## Finding the Right Users
+## Research objective
 
-I reached out to around four to five LinkedIn connections and two to three friends who regularly use AI tools for development. Finding someone who actively pays for LLM APIs was harder than I expected. Most developers I connected with used monthly subscriptions rather than paying for individual API requests.
+The objective of this research was to understand how developers currently spend money on AI tools, evaluate model choices and perceive opportunities for cost optimization.
 
-## 1. Aman — Claude User
+I approached approximately four to five people through LinkedIn and two to three people through my personal network. The available conversations primarily involved developers using subscription-based AI tools rather than organizations with metered LLM API workloads.
 
-- Background: Developer
-- Tool: Claude
-- Likely plan: Claude Pro
-- Monthly subscription: Approximately ₹2,000
+## Conversation 1 — Aman
 
-Aman's usage profile made me consider the difference between how developers think about subscription costs and how API costs are calculated.
+**Role:** Developer
 
-Someone paying a fixed monthly amount does not necessarily need to track input tokens, output tokens or individual requests. TokenFold, however, depends on these values to estimate spending.
+**AI tool:** Claude
 
-This highlighted the need to explain upfront that TokenFold is designed for metered API usage rather than monthly AI subscriptions.
+**Estimated monthly spending:** Approximately ₹2,000 through a subscription plan. The exact plan and amount were not independently confirmed.
 
-## 2. Rishibha — OpenCode User
+### Discussion and observations
 
-- Background: Developer
-- Tool: OpenCode
-- Likely plan: OpenCode Go
-- Monthly subscription: Approximately ₹1,000
+This conversation provided preliminary context about individual developers paying for AI-assisted development tools.
 
-Rishibha's usage profile raised another question about the workload input process. Developers using AI coding tools may not always know how many tokens their requests consume.
+The distinction between subscription pricing and metered API pricing became particularly relevant. A developer paying a fixed monthly subscription cannot directly calculate savings using per-token API prices.
 
-This reinforced the importance of the plain-English input feature. Users should be able to describe their workload without needing to understand every pricing parameter beforehand.
+### Product implication
 
-Short explanations for input tokens, output tokens and repeated prompts would also make the manual calculator easier to use.
+TokenFold should clearly communicate that its estimates apply to metered LLM API workloads rather than fixed-price AI subscriptions.
 
-## 3. LinkedIn Connection — Claude User
+The landing copy and documentation distinguish these two pricing models to prevent misleading comparisons.
 
-- Tool: Claude
-- Likely plan: Claude Max 5x
-- Monthly subscription: Approximately ₹10,000
+## Conversation 2 — Rishibha
 
-This higher subscription spend made me think more about the relationship between cost and model quality.
+**Role:** Developer
 
-A cheaper model is not necessarily a better choice if it produces unreliable results or requires additional work. Recommendations should explain the trade-offs rather than focusing only on potential savings.
+**AI tool:** OpenCode
 
-Official pricing sources, verification dates and transparent calculation assumptions are particularly important when users are making decisions involving larger budgets.
+**Estimated monthly spending:** Approximately ₹1,000 through a subscription plan. The exact plan and amount were not independently confirmed.
 
-## Product Review
+### Discussion and observations
 
-Based on these usage profiles and my own review of TokenFold, I identified several areas where the product could be clearer and more reliable.
+This conversation provided additional context about developers accessing AI through development tools rather than directly managing provider API consumption.
 
-During development, I made and verified the following improvements:
+Such users may know their subscription expenses but may not have access to detailed token consumption, caching behavior or individual model costs.
 
-- Clarified the distinction between API pricing and subscription pricing.
-- Added concise helper texts for input tokens, output tokens, repeated prefixes and batch eligibility.
-- Kept inferred fields visible and editable during Gemini AI review, with mandatory confirmation before calculation.
-- Verified that Gemini correctly extracts 40,000 monthly requests and the associated workload parameters.
-- Improved explanations of model recommendations and their potential quality trade-offs.
-- Separated technical cost savings from the hypothetical Meterline commitment discount.
-- Resolved the Brevo IP authorization issue and confirmed successful email delivery.
+### Product implication
 
-These improvements were informed by my own product review rather than direct customer interview feedback.
+The workload editor should explain technical inputs clearly and support users who are unfamiliar with provider-specific pricing terminology.
 
-The existing pricing sources, model library and savings breakdown provide a useful foundation. Rather than adding more features, I prioritized improving the clarity and reliability of the existing experience.
+The plain-English intake and editable review flow reduce the need to understand every workload parameter before generating an estimate.
 
-## Research Limitations
+## Conversation 3 — LinkedIn developer
 
-The people I identified were subscription users rather than paying API customers. Their usage profiles helped identify questions about usability and pricing terminology, but they do not validate the needs of teams managing production LLM API budgets.
+**Role:** Developer
 
-The subscription amounts are approximate, and the specific plan names have not been independently confirmed.
+**AI tool:** Claude
 
-Customer research is currently limited to subscription-based AI users. Further conversations with teams managing production LLM API workloads are needed to validate TokenFold's assumptions.
+**Estimated monthly spending:** Approximately ₹10,000 through a higher-priced subscription plan. The exact subscription tier and amount were not independently confirmed.
+
+### Discussion and observations
+
+This conversation provided preliminary context about developers who allocate a larger personal budget to AI-assisted workflows.
+
+However, higher subscription spending does not necessarily indicate equivalent API consumption or a willingness to purchase enterprise optimization services.
+
+### Product implication
+
+Cost alone should not determine model recommendations. The calculator must consider workload requirements, minimum quality and the practical risks of switching models.
+
+TokenFold therefore separates quality requirements, technical optimization opportunities and hypothetical commitment discounts.
+
+## Cross-conversation findings
+
+My main observations from this preliminary research were:
+
+- Subscription-based AI usage and metered API consumption represent different customer segments.
+- Developers may not have detailed visibility into underlying token consumption.
+- Cost comparisons require transparent assumptions and clear explanations.
+- Lower model prices do not automatically justify switching providers or reducing model quality.
+- Paying for AI development tools does not necessarily establish demand for enterprise API optimization.
+
+These are my interpretations of the available research, not direct participant quotations.
+
+## Product decisions informed by preliminary research
+
+The research reinforced the importance of:
+
+1. Clearly distinguishing subscription pricing from API pricing.
+2. Providing both manual and plain-English workload entry.
+3. Making inferred workload assumptions visible and editable.
+4. Preserving minimum quality requirements when comparing models.
+5. Separating technical savings from hypothetical commercial discounts.
+
+These decisions also reflect my own product and engineering evaluation.
+
+## Research limitations
+
+The available participants primarily used subscription-based AI tools. Their exact subscription plans, spending amounts and company stages were not independently verified.
+
+The required interviews with three confirmed paying LLM API customers were not completed within the assignment window. Verbatim participant quotations were not recorded, so none have been fabricated.
+
+These conversations should be treated as preliminary exploratory research rather than validated customer demand.
+
+## Next research step
+
+Interview engineering leads, technical founders and AI infrastructure engineers who manage recurring LLM API spending.
+
+Future interviews should capture actual monthly API expenditure, workload characteristics, model-selection decisions, existing optimization methods and willingness to pay for measurable cost reductions.
