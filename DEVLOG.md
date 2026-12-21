@@ -35,7 +35,7 @@
 - Finalized the repository and pushed the submission changes.
 
 ## Remaining limitations
-- Paying API customer interviews were not completed.
-- Independent held-out model quality benchmarks remain future work.
-- Pricing and model-tier classifications retain documented assumptions.
+- **Customer validation:** Preliminary user conversations were conducted, but interviews specifically with paying LLM API customers remain pending.
+- **Model benchmarks:** Quality tiers are based on public provider documentation and engineering judgment. Independent held-out benchmarks remain future work.
+- **Pricing:** Provider rates are documented, but some caching, batch and model-tier assumptions require further validation against actual usage and billing data.
 
